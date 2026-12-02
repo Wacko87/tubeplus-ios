@@ -155,7 +155,7 @@ final class PlayerViewModel {
                     togglePiP()
                 }
             } else {
-                for delayMs in [150, 450] {
+                for delayMs in [150, 300, 450, 600] {
                     try? await Task.sleep(for: .milliseconds(delayMs))
                     _ = try? await webView.evaluateJavaScript(
                         "window.__tubePlusEnsureBackgroundAudio && window.__tubePlusEnsureBackgroundAudio();"

@@ -249,7 +249,10 @@ enum ScriptInjector {
             }
         }, true);
         document.addEventListener('pause', function(e) {
-            if (e.target && e.target.tagName === 'VIDEO' && !document.__tubePlusBgTransition) {
+            if (!e.target || e.target.tagName !== 'VIDEO') return;
+            if (document.__tubePlusBgTransition && window.__tubePlusWasPlayingBeforeBg) {
+                e.target.play().catch(function() {});
+            } else {
                 window.__tubePlusWasPlayingBeforeBg = false;
             }
         }, true);
@@ -301,9 +304,12 @@ enum ScriptInjector {
                 }
             }
             if (player && (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting'))) {
-                if (video && isFinite(video.duration) && video.duration > 0) {
+                if (video) {
                     video.muted = true;
-                    video.currentTime = video.duration;
+                    video.playbackRate = 16;
+                    if (isFinite(video.duration) && video.duration > 0) {
+                        video.currentTime = video.duration;
+                    }
                 }
             }
         }
