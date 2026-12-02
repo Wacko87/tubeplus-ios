@@ -49,6 +49,9 @@ final class PlayerViewModel {
     var skippedSegmentsCount: Int = 0
     var blockedAdsCount: Int = 0
     var isSignedIn: Bool = false
+    var isLoopEnabled: Bool = false
+    var playbackSpeed: Double = 1.0
+    var sleepTimerRemainingSeconds: Int?
     var statusBannerText: String?
 
     weak var webView: WKWebView?
@@ -56,6 +59,20 @@ final class PlayerViewModel {
     private let sponsorBlockService = SponsorBlockService()
     private var bannerDismissTask: Task<Void, Never>?
     private var segmentFetchTask: Task<Void, Never>?
+    private var sleepTimerTask: Task<Void, Never>?
+
+    init() {
+        AudioSessionManager.registerRemoteHandlers(
+            RemoteCommandHandlers(
+                onPlay: { [weak self] in self?.controlPlayback("play") },
+                onPause: { [weak self] in self?.controlPlayback("pause") },
+                onTogglePlayPause: { [weak self] in self?.controlPlayback("toggle") },
+                onSkipForward: { [weak self] seconds in self?.seekBy(seconds: seconds) },
+                onSkipBackward: { [weak self] seconds in self?.seekBy(seconds: -seconds) },
+                onNextTrack: { [weak self] in self?.nextTrack() }
+            )
+        )
+    }
 
     func handleURLChange(_ url: URL, settings: UserSettings) {
         currentURL = url
@@ -109,6 +126,75 @@ final class PlayerViewModel {
 
     func openGoogleSignIn() {
         webView?.load(URLRequest(url: YouTubeURLParser.googleSignInURL))
+    }
+
+    func openExternalURL(_ url: URL) {
+        if let target = YouTubeURLParser.parseIncomingURL(url) {
+            webView?.load(URLRequest(url: target))
+        }
+    }
+
+    func openClipboardLink() {
+        guard let raw = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let url = URL(string: raw),
+              let target = YouTubeURLParser.parseIncomingURL(url) else {
+            showStatusBanner("No YouTube link in clipboard")
+            return
+        }
+        webView?.load(URLRequest(url: target))
+        showStatusBanner("Opening copied video")
+    }
+
+    func toggleLoop() {
+        isLoopEnabled.toggle()
+        webView?.evaluateJavaScript("window.__tubePlusSetLoop && window.__tubePlusSetLoop(\(isLoopEnabled));")
+        showStatusBanner(isLoopEnabled ? "Loop enabled" : "Loop disabled")
+    }
+
+    func setPlaybackSpeed(_ speed: Double) {
+        playbackSpeed = speed
+        webView?.evaluateJavaScript("window.__tubePlusSetSpeed && window.__tubePlusSetSpeed(\(speed));")
+        showStatusBanner("Speed \(String(format: "%.2g", speed))x")
+    }
+
+    func seekBy(seconds: Double) {
+        webView?.evaluateJavaScript("window.__tubePlusSeekBy && window.__tubePlusSeekBy(\(seconds));")
+    }
+
+    func nextTrack() {
+        webView?.evaluateJavaScript("window.__tubePlusNextTrack && window.__tubePlusNextTrack();")
+    }
+
+    func controlPlayback(_ action: String) {
+        webView?.evaluateJavaScript("window.__tubePlusControl && window.__tubePlusControl('\(action)');")
+    }
+
+    func startSleepTimer(minutes: Int) {
+        sleepTimerTask?.cancel()
+        let totalSeconds = minutes * 60
+        sleepTimerRemainingSeconds = totalSeconds
+        showStatusBanner("Sleep timer: \(minutes)m")
+
+        sleepTimerTask = Task {
+            var remaining = totalSeconds
+            while remaining > 0 && !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                remaining -= 1
+                sleepTimerRemainingSeconds = remaining
+            }
+            guard !Task.isCancelled else { return }
+            sleepTimerRemainingSeconds = nil
+            controlPlayback("pause")
+            showStatusBanner("Sleep timer finished")
+        }
+    }
+
+    func cancelSleepTimer() {
+        sleepTimerTask?.cancel()
+        sleepTimerTask = nil
+        sleepTimerRemainingSeconds = nil
+        showStatusBanner("Sleep timer cancelled")
     }
 
     func refreshAuthStatus() async {

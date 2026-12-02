@@ -110,7 +110,17 @@ struct MainPlayerView: View {
 
     private var brandStatusPill: some View {
         Group {
-            if viewModel.activeSegmentsCount > 0 && settings.sponsorBlockEnabled {
+            if let remaining = viewModel.sleepTimerRemainingSeconds {
+                Label(formatTimer(remaining), systemImage: "moon.fill")
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .foregroundStyle(.indigo)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(.indigo.opacity(0.16), in: Capsule())
+                    .overlay(Capsule().stroke(.indigo.opacity(0.35), lineWidth: 0.5))
+            } else if viewModel.activeSegmentsCount > 0 && settings.sponsorBlockEnabled {
                 Label("\(viewModel.activeSegmentsCount) SB", systemImage: "shield.checkered")
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
@@ -179,6 +189,8 @@ struct MainPlayerView: View {
             }
             .labelStyle(.iconOnly)
 
+            quickActionsMenu
+
             Button("Hide Toolbar", systemImage: "chevron.up") {
                 isToolbarCollapsed = true
             }
@@ -190,6 +202,70 @@ struct MainPlayerView: View {
         .padding(.horizontal, 11)
         .padding(.vertical, 7)
         .modifier(TubeGlassCapsule(interactive: true))
+    }
+
+    private var quickActionsMenu: some View {
+        Menu {
+            Button {
+                viewModel.openClipboardLink()
+            } label: {
+                Label("Open Copied Link", systemImage: "link.badge.plus")
+            }
+
+            Button {
+                viewModel.toggleLoop()
+            } label: {
+                Label(
+                    viewModel.isLoopEnabled ? "Disable Loop" : "Loop Video",
+                    systemImage: viewModel.isLoopEnabled ? "repeat.1" : "repeat"
+                )
+            }
+
+            Menu {
+                ForEach([1.0, 1.25, 1.5, 2.0], id: \.self) { rate in
+                    Button {
+                        viewModel.setPlaybackSpeed(rate)
+                    } label: {
+                        HStack {
+                            Text("\(String(format: "%.2g", rate))x")
+                            if viewModel.playbackSpeed == rate {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            } label: {
+                Label(
+                    "Speed (\(String(format: "%.2g", viewModel.playbackSpeed))x)",
+                    systemImage: "gauge.with.dots.needle.67percent"
+                )
+            }
+
+            Menu {
+                ForEach([15, 30, 45, 60], id: \.self) { mins in
+                    Button("\(mins) minutes") {
+                        viewModel.startSleepTimer(minutes: mins)
+                    }
+                }
+                if viewModel.sleepTimerRemainingSeconds != nil {
+                    Divider()
+                    Button("Cancel Sleep Timer", role: .destructive) {
+                        viewModel.cancelSleepTimer()
+                    }
+                }
+            } label: {
+                Label("Sleep Timer", systemImage: "moon.zzz.fill")
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel("Quick Actions")
+    }
+
+    private func formatTimer(_ seconds: Int) -> String {
+        let m = seconds / 60
+        let s = seconds % 60
+        return String(format: "%d:%02d", m, s)
     }
 
     private var collapsedRestoreButton: some View {

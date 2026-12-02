@@ -59,6 +59,32 @@ enum YouTubeURLParser: Sendable {
         return URL(string: "https://m.youtube.com/watch?v=\(pathParts[1])")
     }
 
+    /// Normalizes incoming deep links (`tubeplus://...`) or pasted YouTube URLs into a mobile watch URL.
+    static func parseIncomingURL(_ url: URL) -> URL? {
+        if url.scheme?.lowercased() == "tubeplus" {
+            let normalized = url.absoluteString.replacingOccurrences(
+                of: "tubeplus://",
+                with: "https://m.youtube.com/",
+                options: [.anchored, .caseInsensitive]
+            )
+            if let httpsURL = URL(string: normalized),
+               let videoID = extractVideoID(from: httpsURL) {
+                return URL(string: "https://m.youtube.com/watch?v=\(videoID)")
+            }
+            if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+               let v = components.queryItems?.first(where: { $0.name == "v" })?.value,
+               isValidVideoID(v) {
+                return URL(string: "https://m.youtube.com/watch?v=\(v)")
+            }
+            return nil
+        }
+
+        if let videoID = extractVideoID(from: url) {
+            return URL(string: "https://m.youtube.com/watch?v=\(videoID)")
+        }
+        return nil
+    }
+
     private static func isValidVideoID(_ id: String?) -> Bool {
         guard let id, id.count == 11 else { return false }
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))

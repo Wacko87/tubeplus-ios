@@ -41,6 +41,20 @@ struct YouTubeURLParserTests {
         #expect(YouTubeURLParser.isAuthURL(consent))
         #expect(!YouTubeURLParser.isAuthURL(external))
     }
+
+    @Test(
+        "Parses incoming tubeplus:// and https:// URLs into watch URLs",
+        arguments: [
+            "tubeplus://watch?v=dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://m.youtube.com/shorts/dQw4w9WgXcQ"
+        ]
+    )
+    func parsesIncomingURLs(raw: String) throws {
+        let url = try #require(URL(string: raw))
+        let parsed = try #require(YouTubeURLParser.parseIncomingURL(url))
+        #expect(parsed.absoluteString == "https://m.youtube.com/watch?v=dQw4w9WgXcQ")
+    }
 }
 
 @Suite("AdBlock Rules Tests")
@@ -137,5 +151,25 @@ struct BridgeMessageTests {
         #expect(adMsg == .adBlocked)
 
         #expect(BridgeMessage(rawBody: ["type": "unknown"]) == nil)
+    }
+}
+
+@Suite("PlayerViewModel Controls Tests")
+@MainActor
+struct PlayerViewModelControlsTests {
+    @Test("Toggles loop, playback speed, and sleep timer state")
+    func controlsState() {
+        let vm = PlayerViewModel()
+        #expect(!vm.isLoopEnabled)
+        vm.toggleLoop()
+        #expect(vm.isLoopEnabled)
+
+        vm.setPlaybackSpeed(1.5)
+        #expect(vm.playbackSpeed == 1.5)
+
+        vm.startSleepTimer(minutes: 15)
+        #expect(vm.sleepTimerRemainingSeconds == 900)
+        vm.cancelSleepTimer()
+        #expect(vm.sleepTimerRemainingSeconds == nil)
     }
 }

@@ -218,6 +218,53 @@ enum ScriptInjector {
                 video.play().catch(function() {});
             }
         };
+
+        window.__tubePlusLoop = false;
+        window.__tubePlusSpeed = 1.0;
+
+        window.__tubePlusSetLoop = function(enabled) {
+            window.__tubePlusLoop = !!enabled;
+            const video = document.querySelector('video');
+            if (video) video.loop = window.__tubePlusLoop;
+        };
+
+        window.__tubePlusSetSpeed = function(rate) {
+            window.__tubePlusSpeed = rate;
+            const video = document.querySelector('video');
+            if (video) video.playbackRate = rate;
+        };
+
+        window.__tubePlusSeekBy = function(seconds) {
+            const video = document.querySelector('video');
+            if (video && isFinite(video.duration)) {
+                video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
+            }
+        };
+
+        window.__tubePlusNextTrack = function() {
+            const nextBtn = document.querySelector('.ytp-next-button, [aria-label="Next"], [aria-label="Siguiente"]');
+            if (nextBtn) nextBtn.click();
+        };
+
+        window.__tubePlusControl = function(action) {
+            const video = document.querySelector('video');
+            if (!video) return;
+            if (action === 'play') video.play().catch(function() {});
+            else if (action === 'pause') video.pause();
+            else if (action === 'toggle') {
+                if (video.paused) video.play().catch(function() {});
+                else video.pause();
+            }
+        };
+
+        document.addEventListener('play', function(e) {
+            if (e.target && e.target.tagName === 'VIDEO') {
+                e.target.loop = window.__tubePlusLoop;
+                if (window.__tubePlusSpeed !== 1.0) {
+                    e.target.playbackRate = window.__tubePlusSpeed;
+                }
+            }
+        }, true);
     })();
     """
 

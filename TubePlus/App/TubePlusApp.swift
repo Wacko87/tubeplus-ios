@@ -21,6 +21,9 @@ struct TubePlusApp: App {
                         viewModel.handleBackgroundTransition(settings: settings)
                     }
                 }
+                .onOpenURL { url in
+                    viewModel.openExternalURL(url)
+                }
         }
     }
 }
