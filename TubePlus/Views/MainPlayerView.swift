@@ -64,18 +64,18 @@ struct MainPlayerView: View {
     }
 
     private var topControlBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             navigationCluster
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
 
             brandStatusPill
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
 
             actionCluster
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .background(
             LinearGradient(
@@ -87,7 +87,7 @@ struct MainPlayerView: View {
     }
 
     private var navigationCluster: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Button("Back", systemImage: "chevron.left", action: viewModel.goBack)
                 .labelStyle(.iconOnly)
                 .disabled(!viewModel.canGoBack)
@@ -101,10 +101,10 @@ struct MainPlayerView: View {
             Button("Home", systemImage: "house.fill", action: viewModel.goHome)
                 .labelStyle(.iconOnly)
         }
-        .font(.system(size: 14, weight: .semibold))
+        .font(.system(size: 13, weight: .semibold))
         .foregroundStyle(.white)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
         .modifier(TubeGlassCapsule(interactive: true))
     }
 
@@ -113,8 +113,10 @@ struct MainPlayerView: View {
             if viewModel.activeSegmentsCount > 0 && settings.sponsorBlockEnabled {
                 Label("\(viewModel.activeSegmentsCount) SB", systemImage: "shield.checkered")
                     .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(.green)
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 9)
                     .padding(.vertical, 6)
                     .background(.green.opacity(0.14), in: Capsule())
                     .overlay(Capsule().stroke(.green.opacity(0.3), lineWidth: 0.5))
@@ -135,16 +137,18 @@ struct MainPlayerView: View {
                         )
                     Text("TubePlus")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.88))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .foregroundStyle(.white.opacity(0.9))
                 }
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 6)
                 .padding(.vertical, 5)
             }
         }
     }
 
     private var actionCluster: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Button("Picture in Picture", systemImage: "pip.enter", action: viewModel.togglePiP)
                 .labelStyle(.iconOnly)
 
@@ -181,10 +185,10 @@ struct MainPlayerView: View {
             .labelStyle(.iconOnly)
             .foregroundStyle(.white.opacity(0.7))
         }
-        .font(.system(size: 14, weight: .semibold))
+        .font(.system(size: 13, weight: .semibold))
         .foregroundStyle(.white)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
         .modifier(TubeGlassCapsule(interactive: true))
     }
 
