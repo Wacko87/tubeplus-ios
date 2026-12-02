@@ -1,22 +1,70 @@
-# TubePlus
+<div align="center">
+  <img src="assets/icon.png" alt="TubePlus Icon" width="110" style="border-radius: 24px;" />
+  <h1>TubePlus</h1>
+  <p><strong>Native SwiftUI + WebKit iOS YouTube client with dual-layer ad blocking, SponsorBlock, automatic Picture-in-Picture, background audio, and persistent Google Sign-In.</strong></p>
 
-A native SwiftUI + WebKit iOS wrapper for YouTube designed for personal sideloading via Xcode.
+  <p>
+    <a href="https://github.com/Wacko87/tubeplus-ios/actions/workflows/ci.yml">
+      <img src="https://github.com/Wacko87/tubeplus-ios/actions/workflows/ci.yml/badge.svg" alt="iOS CI" />
+    </a>
+    <img src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white" alt="Swift 6.0" />
+    <img src="https://img.shields.io/badge/iOS-17.0%2B-0A84FF?logo=apple&logoColor=white" alt="iOS 17.0+" />
+    <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT" />
+  </p>
+</div>
+
+---
 
 ## Features
-- **Ad Blocking:** Dual-layer ad blocking using `WKContentRuleList` network/DOM rules plus runtime player response filtering.
-- **Background Audio:** Continues audio playback when the app is backgrounded or the screen is locked (`AVAudioSession` + visibility API override).
-- **Automatic Picture-in-Picture:** Supports manual PiP and automatic PiP transition when leaving the app while a video is playing.
-- **SponsorBlock Integration:** Automatically fetches community sponsor segments from `sponsor.ajay.app` and skips them seamlessly.
-- **Clean UI:** Optional toggles to hide Shorts, comments, and "Open in App" / Premium upsell banners.
 
-## Project Setup (Source of Truth)
-`project.yml` is the declarative **source of truth** for this Xcode project. Always regenerate `TubePlus.xcodeproj` after modifying `project.yml`:
+| Feature | Implementation |
+|---|---|
+| **Dual-Layer Ad Blocking** | `WKContentRuleListStore` network/DOM rules + `WKUserScript` JSON player stripping (`adPlacements`, `playerAds`, `adSlots`) and residual skip-button automation. |
+| **Background Audio Playback** | `AVAudioSession` (`.playback`, `.moviePlayback`) + `UIBackgroundModes: audio` + `document.visibilityState` / `visibilitychange` override so audio continues with screen locked. |
+| **Automatic Picture-in-Picture** | Native WebKit PiP support with automatic transition when backgrounding the app while a video is playing, plus one-tap toolbar control. |
+| **SponsorBlock Integration** | Actor-based `SponsorBlockService` with bounded FIFO cache, in-flight request deduplication, configurable categories, and multi-endpoint fallback (`api.sponsor.ajay.app`, `sponsorblock.inf.re`, `sponsor.ajay.app`). |
+| **Persistent Google Sign-In** | Safari mobile `User-Agent` + `WKWebsiteDataStore.default()` cookie persistence so subscriptions, playlists, and watch history stay synced across launches. |
+| **Interface Cleanup** | Live-injected CSS toggles to hide Shorts (with `/shorts/` → `/watch` redirect), comments, and "Open in App" / Premium upsell banners. |
+
+---
+
+## Preview
+
+<p align="center">
+  <img src="assets/screenshot_01.png" alt="TubePlus iOS Preview" width="280" />
+</p>
+
+---
+
+## Architecture
+
+Built with **Swift 6** strict concurrency, **MVVM (`@Observable`)**, and **Swift Testing**:
+
+```text
+TubePlus/
+├── TubePlus/
+│   ├── App/           # TubePlusApp (@main, scenePhase PiP) & Info.plist
+│   ├── Models/        # SponsorSegment, SponsorCategory, UserSettings
+│   ├── Services/      # AdBlockRules, ScriptInjector, SponsorBlockService, AudioSessionManager, YouTubeURLParser
+│   ├── ViewModels/    # PlayerViewModel, BridgeMessage (typed JS ↔ Swift bridge)
+│   ├── Views/         # MainPlayerView, YouTubeWebView (UIViewRepresentable), SettingsView
+│   └── Resources/     # Assets.xcassets (AppIcon, AccentColor)
+├── TubePlusTests/     # Swift Testing suite (@Test, #expect, #require)
+├── project.yml        # Declarative XcodeGen source of truth
+└── .github/workflows/ # Automated iOS CI build & unit tests
+```
+
+---
+
+## Project Setup & Build
+
+`project.yml` is the **declarative source of truth** for this Xcode project. After any structural or target change, regenerate `TubePlus.xcodeproj` with [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```bash
 xcodegen generate
 ```
 
-## Build & Test
+### Run Unit Tests
 ```bash
 xcodebuild test \
   -project TubePlus.xcodeproj \
@@ -24,3 +72,15 @@ xcodebuild test \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
   CODE_SIGNING_ALLOWED=NO
 ```
+
+### Sideloading / Personal Device Install
+1. Open `TubePlus.xcodeproj` in Xcode.
+2. Select your Apple ID / Personal Team under **Signing & Capabilities**.
+3. Build & run directly on your iPhone/iPad, or export an `.ipa` for **SideStore / AltStore**.
+
+---
+
+## Privacy & License
+
+- **Zero telemetry:** No analytics, tracking SDKs, or developer-operated servers. See [PrivacyPolicy.md](PrivacyPolicy.md).
+- **License:** Released under the [MIT License](LICENSE).
