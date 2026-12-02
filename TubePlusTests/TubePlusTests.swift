@@ -1,0 +1,141 @@
+import Foundation
+import Testing
+@testable import TubePlus
+
+@Suite("YouTube URL Parser Tests")
+struct YouTubeURLParserTests {
+    @Test(
+        "Extracts video ID from supported YouTube URL formats",
+        arguments: [
+            ("https://m.youtube.com/watch?v=dQw4w9WgXcQ&t=42s", "dQw4w9WgXcQ"),
+            ("https://youtu.be/dQw4w9WgXcQ?si=abc", "dQw4w9WgXcQ"),
+            ("https://m.youtube.com/shorts/abcdefghijk", "abcdefghijk"),
+            ("https://www.youtube.com/embed/abcdefghijk", "abcdefghijk")
+        ]
+    )
+    func extractsVideoID(urlString: String, expectedID: String) throws {
+        let url = try #require(URL(string: urlString))
+        #expect(YouTubeURLParser.extractVideoID(from: url) == expectedID)
+    }
+
+    @Test("Converts Shorts URL to mobile watch URL")
+    func shortsURLConversion() throws {
+        let url = try #require(URL(string: "https://m.youtube.com/shorts/abcdefghijk"))
+        let converted = try #require(YouTubeURLParser.convertShortsToWatchURL(url))
+        #expect(converted.absoluteString == "https://m.youtube.com/watch?v=abcdefghijk")
+    }
+
+    @Test("Returns nil for non-YouTube URLs")
+    func nonYouTubeURL() throws {
+        let url = try #require(URL(string: "https://example.com/watch?v=dQw4w9WgXcQ"))
+        #expect(YouTubeURLParser.extractVideoID(from: url) == nil)
+    }
+
+    @Test("Detects Google and YouTube auth domains")
+    func detectsAuthDomains() throws {
+        let googleAuth = try #require(URL(string: "https://accounts.google.com/ServiceLogin"))
+        let consent = try #require(URL(string: "https://consent.youtube.com/m?continue=https://m.youtube.com"))
+        let external = try #require(URL(string: "https://example.com"))
+
+        #expect(YouTubeURLParser.isAuthURL(googleAuth))
+        #expect(YouTubeURLParser.isAuthURL(consent))
+        #expect(!YouTubeURLParser.isAuthURL(external))
+    }
+}
+
+@Suite("AdBlock Rules Tests")
+struct AdBlockRulesTests {
+    @Test("Content blocking JSON is valid UTF-8 JSON array")
+    func validContentBlockingJSON() throws {
+        let data = try #require(AdBlockRules.contentBlockingJSON.data(using: .utf8))
+        let rules = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        #expect(rules.count >= 8)
+    }
+
+    @Test("WKContentRuleListStore compiles ad-block rules without errors")
+    @MainActor
+    func compilesWKContentRuleList() async {
+        let ruleList = await AdBlockRules.compileRuleList()
+        #expect(ruleList != nil)
+    }
+}
+
+@Suite("SponsorBlock Model & Service Tests")
+struct SponsorBlockTests {
+    @Test("Decodes SponsorSegment array from API JSON")
+    func decodeSponsorSegments() throws {
+        let json = """
+        [
+          {
+            "segment": [12.5, 45.0],
+            "UUID": "abc-123",
+            "category": "sponsor",
+            "actionType": "skip",
+            "videoDuration": 600.0
+          }
+        ]
+        """
+        let data = try #require(json.data(using: .utf8))
+        let segments = try JSONDecoder().decode([SponsorSegment].self, from: data)
+        let first = try #require(segments.first)
+        #expect(first.uuid == "abc-123")
+        #expect(first.startTime == 12.5)
+        #expect(first.endTime == 45.0)
+        #expect(first.duration == 32.5)
+        #expect(first.category == .sponsor)
+    }
+
+    @Test("Builds valid SponsorBlock API URL with categories")
+    func buildSponsorBlockURL() async throws {
+        let service = SponsorBlockService()
+        let url = try #require(await service.buildURL(videoID: "dQw4w9WgXcQ", categories: ["sponsor", "intro"]))
+        #expect(url.absoluteString.contains("videoID=dQw4w9WgXcQ"))
+        #expect(url.absoluteString.contains("sponsor"))
+    }
+}
+
+@Suite("UserSettings Persistence Tests")
+@MainActor
+struct UserSettingsTests {
+    @Test("Persists toggles and SponsorBlock categories in isolated UserDefaults")
+    func persistsSettings() throws {
+        let suiteName = "es.wacko87.tubeplus.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = UserSettings(defaults: defaults)
+        #expect(settings.adBlockEnabled)
+        #expect(settings.hideShortsEnabled)
+
+        settings.adBlockEnabled = false
+        settings.toggleCategory(.outro)
+
+        let reloaded = UserSettings(defaults: defaults)
+        #expect(!reloaded.adBlockEnabled)
+        #expect(reloaded.enabledSponsorCategories.contains(.outro))
+    }
+}
+
+@Suite("BridgeMessage Parsing Tests")
+struct BridgeMessageTests {
+    @Test("Parses urlChanged, sponsorSkipped, and adBlocked messages")
+    func parsesValidMessages() throws {
+        let expectedURL = try #require(URL(string: "https://m.youtube.com/watch?v=dQw4w9WgXcQ"))
+        let urlMsg = BridgeMessage(rawBody: [
+            "type": "urlChanged",
+            "payload": ["url": expectedURL.absoluteString]
+        ])
+        #expect(urlMsg == .urlChanged(expectedURL))
+
+        let sponsorMsg = BridgeMessage(rawBody: [
+            "type": "sponsorSkipped",
+            "payload": ["category": "Sponsor", "duration": 25]
+        ])
+        #expect(sponsorMsg == .sponsorSkipped(category: "Sponsor", duration: 25))
+
+        let adMsg = BridgeMessage(rawBody: ["type": "adBlocked", "payload": [:]])
+        #expect(adMsg == .adBlocked)
+
+        #expect(BridgeMessage(rawBody: ["type": "unknown"]) == nil)
+    }
+}

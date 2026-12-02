@@ -1,0 +1,212 @@
+import Foundation
+import WebKit
+
+/// Strongly typed messages sent from injected JavaScript to Swift.
+enum BridgeMessage: Sendable, Equatable {
+    case urlChanged(URL)
+    case sponsorSkipped(category: String, duration: Int)
+    case adBlocked
+
+    init?(rawBody: Any) {
+        guard let body = rawBody as? [String: Any],
+              let type = body["type"] as? String else {
+            return nil
+        }
+        let payload = body["payload"] as? [String: Any] ?? [:]
+
+        switch type {
+        case "urlChanged":
+            guard let urlString = payload["url"] as? String,
+                  let url = URL(string: urlString) else {
+                return nil
+            }
+            self = .urlChanged(url)
+        case "sponsorSkipped":
+            let category = payload["category"] as? String ?? "sponsor"
+            let duration = payload["duration"] as? Int ?? 0
+            self = .sponsorSkipped(category: category, duration: duration)
+        case "adBlocked":
+            self = .adBlocked
+        default:
+            return nil
+        }
+    }
+}
+
+/// Coordinates WebView navigation, SponsorBlock segment injection, PiP, and playback stats.
+@MainActor
+@Observable
+final class PlayerViewModel {
+    var currentURL: URL = YouTubeURLParser.homeURL
+    var pageTitle: String = "YouTube"
+    var isLoading: Bool = false
+    var estimatedProgress: Double = 0
+    var canGoBack: Bool = false
+    var canGoForward: Bool = false
+
+    var currentVideoID: String?
+    var activeSegmentsCount: Int = 0
+    var skippedSegmentsCount: Int = 0
+    var blockedAdsCount: Int = 0
+    var isSignedIn: Bool = false
+    var statusBannerText: String?
+
+    weak var webView: WKWebView?
+
+    private let sponsorBlockService = SponsorBlockService()
+    private var bannerDismissTask: Task<Void, Never>?
+    private var segmentFetchTask: Task<Void, Never>?
+
+    func handleURLChange(_ url: URL, settings: UserSettings) {
+        currentURL = url
+
+        if settings.hideShortsEnabled,
+           let watchURL = YouTubeURLParser.convertShortsToWatchURL(url) {
+            webView?.load(URLRequest(url: watchURL))
+            return
+        }
+
+        let videoID = YouTubeURLParser.extractVideoID(from: url)
+        guard videoID != currentVideoID else { return }
+
+        currentVideoID = videoID
+        activeSegmentsCount = 0
+
+        if let videoID, settings.sponsorBlockEnabled {
+            fetchAndInjectSegments(for: videoID, settings: settings)
+        } else {
+            injectSegments([])
+        }
+    }
+
+    func handleBridgeMessage(_ message: BridgeMessage, settings: UserSettings) {
+        switch message {
+        case let .urlChanged(url):
+            handleURLChange(url, settings: settings)
+        case let .sponsorSkipped(category, duration):
+            skippedSegmentsCount += 1
+            showStatusBanner("Skipped \(category) (\(duration)s)")
+        case .adBlocked:
+            blockedAdsCount += 1
+        }
+    }
+
+    func goBack() {
+        webView?.goBack()
+    }
+
+    func goForward() {
+        webView?.goForward()
+    }
+
+    func reload() {
+        webView?.reload()
+    }
+
+    func goHome() {
+        webView?.load(URLRequest(url: YouTubeURLParser.homeURL))
+    }
+
+    func openGoogleSignIn() {
+        webView?.load(URLRequest(url: YouTubeURLParser.googleSignInURL))
+    }
+
+    func refreshAuthStatus() async {
+        let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+        let sessionCookieNames: Set<String> = ["SID", "SAPISID", "__Secure-3PSID", "__Secure-1PSID"]
+        isSignedIn = cookies.contains { cookie in
+            isGoogleOrYouTubeCookie(cookie) && sessionCookieNames.contains(cookie.name) && !cookie.value.isEmpty
+        }
+    }
+
+    func signOutGoogle() async {
+        let cookieStore = WKWebsiteDataStore.default().httpCookieStore
+        let cookies = await cookieStore.allCookies()
+        for cookie in cookies where isGoogleOrYouTubeCookie(cookie) {
+            await cookieStore.deleteCookie(cookie)
+        }
+        isSignedIn = false
+        webView?.load(URLRequest(url: YouTubeURLParser.homeURL))
+        showStatusBanner("Signed out")
+    }
+
+    private func isGoogleOrYouTubeCookie(_ cookie: HTTPCookie) -> Bool {
+        let domain = cookie.domain.lowercased()
+        return domain.contains("youtube.com") || domain.contains("google.com")
+    }
+
+    func togglePiP() {
+        webView?.evaluateJavaScript("window.__tubePlusEnterPiP && window.__tubePlusEnterPiP();")
+    }
+
+    func triggerAutoPiPIfPlaying(settings: UserSettings) {
+        guard settings.autoPiPEnabled, let webView else { return }
+        Task {
+            let result = try? await webView.evaluateJavaScript(
+                "window.__tubePlusIsPlaying && window.__tubePlusIsPlaying();"
+            )
+            if let isPlaying = result as? Bool, isPlaying {
+                togglePiP()
+            }
+        }
+    }
+
+    func applyLiveCSS(settings: UserSettings) {
+        let script = ScriptInjector.liveCSSUpdateScript(settings: settings)
+        webView?.evaluateJavaScript(script)
+    }
+
+    func rebuildScriptsAndReload(settings: UserSettings) {
+        guard let webView else { return }
+        let controller = webView.configuration.userContentController
+        controller.removeAllUserScripts()
+        for script in ScriptInjector.buildUserScripts(settings: settings) {
+            controller.addUserScript(script)
+        }
+        webView.reload()
+    }
+
+    func clearWebCache() async {
+        let dataStore = WKWebsiteDataStore.default()
+        let types = WKWebsiteDataStore.allWebsiteDataTypes()
+        await dataStore.removeData(ofTypes: types, modifiedSince: .distantPast)
+        await sponsorBlockService.clearCache()
+        isSignedIn = false
+        showStatusBanner("Cache cleared")
+    }
+
+    private func fetchAndInjectSegments(for videoID: String, settings: UserSettings) {
+        segmentFetchTask?.cancel()
+        let categories = settings.enabledSponsorCategories
+        segmentFetchTask = Task {
+            let segments = await sponsorBlockService.fetchSegments(
+                for: videoID,
+                categories: categories
+            )
+            guard !Task.isCancelled, self.currentVideoID == videoID else { return }
+            self.activeSegmentsCount = segments.count
+            self.injectSegments(segments)
+        }
+    }
+
+    private func injectSegments(_ segments: [SponsorSegment]) {
+        let jsArray = segments.map { seg -> String in
+            let safeUUID = seg.uuid.replacingOccurrences(of: "'", with: "")
+            let safeCat = seg.category.displayName.replacingOccurrences(of: "'", with: "")
+            return "{uuid:'\(safeUUID)',start:\(seg.startTime),end:\(seg.endTime),category:'\(safeCat)'}"
+        }.joined(separator: ",")
+
+        let script = "window.__tubePlusSetSegments && window.__tubePlusSetSegments([\(jsArray)]);"
+        webView?.evaluateJavaScript(script)
+    }
+
+    private func showStatusBanner(_ text: String) {
+        bannerDismissTask?.cancel()
+        statusBannerText = text
+        bannerDismissTask = Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled else { return }
+            statusBannerText = nil
+        }
+    }
+}

@@ -1,0 +1,22 @@
+# Xcode
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.xcstickers
+build/
+DerivedData/
+*.moved-aside
+*.xcuserstate
+*.xcbkptlist
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# macOS & Tooling
+.DS_Store
+*.swp
+*~
+.agents/
+Apps Xcode
+Docs

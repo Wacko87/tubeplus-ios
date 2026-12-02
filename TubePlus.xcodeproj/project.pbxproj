@@ -1,0 +1,502 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1A3ED7AA4B2CC9CA5D10EA4E /* MainPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD67E3486F4BC209263B29F /* MainPlayerView.swift */; };
+		1B8CD7C4527A36B8AAA9F771 /* AudioSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175711F14012F68E0C664C8F /* AudioSessionManager.swift */; };
+		35B4A68CE9B3D0B736549C57 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7B566601CB57D3B59A1D9DB2 /* Assets.xcassets */; };
+		38A319B0E53B4E515DD7E8B8 /* AdBlockRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95BE3BAE7B7A9EB2709C345E /* AdBlockRules.swift */; };
+		3E5FF567064FADE0D55908AE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8105E78DB2E54DE6B8F9A549 /* SettingsView.swift */; };
+		4F046CCD2AD7D92D09F78031 /* YouTubeURLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC707BF95BB7CCBA6CFBC100 /* YouTubeURLParser.swift */; };
+		5318E363307EAA2944A37995 /* TubePlusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E19053CAC94EFEA65BCD51 /* TubePlusTests.swift */; };
+		861230609309ED4FC6A60AF1 /* SponsorBlockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D909B4CD1CFE1C6F3DF079F3 /* SponsorBlockService.swift */; };
+		8F05F9BE809D5B9D559F22A7 /* TubePlusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D12209AC05FB9B48C9A03828 /* TubePlusApp.swift */; };
+		94279DC5246992FC72338F6E /* ScriptInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC1D59F8FAA23A7F0646413 /* ScriptInjector.swift */; };
+		BFE48AF563A0B54E45359333 /* YouTubeWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFBE89558BBA237D4744766D /* YouTubeWebView.swift */; };
+		EB78EB4E626E6E11EF04F065 /* SponsorSegment.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA0A9DD25B970665688D3CB /* SponsorSegment.swift */; };
+		EE0B3C0D7A1C32252ECE5192 /* UserSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACFEEE50D50C689D35B9FE5 /* UserSettings.swift */; };
+		F8212333C189BECF32BF7C89 /* PlayerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEEA0267B881AF907A4A9486 /* PlayerViewModel.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		799DB68F033B98E7E9884114 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1C4BC08E77188C9237BD95C7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0B26E4289A5E8C31410E253;
+			remoteInfo = TubePlus;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		175711F14012F68E0C664C8F /* AudioSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionManager.swift; sourceTree = "<group>"; };
+		7B566601CB57D3B59A1D9DB2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8105E78DB2E54DE6B8F9A549 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		89E19053CAC94EFEA65BCD51 /* TubePlusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TubePlusTests.swift; sourceTree = "<group>"; };
+		95BE3BAE7B7A9EB2709C345E /* AdBlockRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdBlockRules.swift; sourceTree = "<group>"; };
+		9ACFEEE50D50C689D35B9FE5 /* UserSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserSettings.swift; sourceTree = "<group>"; };
+		AEEA0267B881AF907A4A9486 /* PlayerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerViewModel.swift; sourceTree = "<group>"; };
+		B92847CEC52E76DEDD9E0418 /* TubePlusTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TubePlusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CBD67E3486F4BC209263B29F /* MainPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainPlayerView.swift; sourceTree = "<group>"; };
+		CC707BF95BB7CCBA6CFBC100 /* YouTubeURLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeURLParser.swift; sourceTree = "<group>"; };
+		D12209AC05FB9B48C9A03828 /* TubePlusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TubePlusApp.swift; sourceTree = "<group>"; };
+		D909B4CD1CFE1C6F3DF079F3 /* SponsorBlockService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SponsorBlockService.swift; sourceTree = "<group>"; };
+		E0A3FADF406A2A9072EEF4F0 /* TubePlus.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TubePlus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EAA0A9DD25B970665688D3CB /* SponsorSegment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SponsorSegment.swift; sourceTree = "<group>"; };
+		EFBE89558BBA237D4744766D /* YouTubeWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeWebView.swift; sourceTree = "<group>"; };
+		FDC1D59F8FAA23A7F0646413 /* ScriptInjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptInjector.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0B4772CE06C1A48969F4C53A /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				95BE3BAE7B7A9EB2709C345E /* AdBlockRules.swift */,
+				175711F14012F68E0C664C8F /* AudioSessionManager.swift */,
+				FDC1D59F8FAA23A7F0646413 /* ScriptInjector.swift */,
+				D909B4CD1CFE1C6F3DF079F3 /* SponsorBlockService.swift */,
+				CC707BF95BB7CCBA6CFBC100 /* YouTubeURLParser.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		34F91DA7A249A240B0575696 = {
+			isa = PBXGroup;
+			children = (
+				36C44E500784731B77370EFE /* TubePlus */,
+				E99E91FD4887BBE748D28320 /* TubePlusTests */,
+				E14A75E5C033F272541C4763 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		36C44E500784731B77370EFE /* TubePlus */ = {
+			isa = PBXGroup;
+			children = (
+				8296F35835C38BFAC5B6A05A /* App */,
+				8EC5B346FF3809A9C6D13254 /* Models */,
+				D3907C50BD577E7D240333DF /* Resources */,
+				0B4772CE06C1A48969F4C53A /* Services */,
+				B3A96194957E8D1AB51DF5CC /* ViewModels */,
+				4FD4720952BAEE0D9073805B /* Views */,
+			);
+			path = TubePlus;
+			sourceTree = "<group>";
+		};
+		4FD4720952BAEE0D9073805B /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				CBD67E3486F4BC209263B29F /* MainPlayerView.swift */,
+				8105E78DB2E54DE6B8F9A549 /* SettingsView.swift */,
+				EFBE89558BBA237D4744766D /* YouTubeWebView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		8296F35835C38BFAC5B6A05A /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D12209AC05FB9B48C9A03828 /* TubePlusApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		8EC5B346FF3809A9C6D13254 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				EAA0A9DD25B970665688D3CB /* SponsorSegment.swift */,
+				9ACFEEE50D50C689D35B9FE5 /* UserSettings.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		B3A96194957E8D1AB51DF5CC /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				AEEA0267B881AF907A4A9486 /* PlayerViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		D3907C50BD577E7D240333DF /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				7B566601CB57D3B59A1D9DB2 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		E14A75E5C033F272541C4763 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E0A3FADF406A2A9072EEF4F0 /* TubePlus.app */,
+				B92847CEC52E76DEDD9E0418 /* TubePlusTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E99E91FD4887BBE748D28320 /* TubePlusTests */ = {
+			isa = PBXGroup;
+			children = (
+				89E19053CAC94EFEA65BCD51 /* TubePlusTests.swift */,
+			);
+			path = TubePlusTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B08D7836C70A92362DB61F67 /* TubePlusTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D17E9BE78430D0C5B6E3B93 /* Build configuration list for PBXNativeTarget "TubePlusTests" */;
+			buildPhases = (
+				90A4F534123AE93BD2F89627 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1A34499016A91275F26338BB /* PBXTargetDependency */,
+			);
+			name = TubePlusTests;
+			packageProductDependencies = (
+			);
+			productName = TubePlusTests;
+			productReference = B92847CEC52E76DEDD9E0418 /* TubePlusTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		C0B26E4289A5E8C31410E253 /* TubePlus */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5F018626D7A860BD31E4AD7D /* Build configuration list for PBXNativeTarget "TubePlus" */;
+			buildPhases = (
+				48C1F918F2DC25438B523024 /* Sources */,
+				912D93D7ABB35F4F9308698A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TubePlus;
+			packageProductDependencies = (
+			);
+			productName = TubePlus;
+			productReference = E0A3FADF406A2A9072EEF4F0 /* TubePlus.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1C4BC08E77188C9237BD95C7 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 2E365ACE4B34B37CFAE8ABEC /* Build configuration list for PBXProject "TubePlus" */;
+			developmentRegion = es;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				es,
+			);
+			mainGroup = 34F91DA7A249A240B0575696;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E14A75E5C033F272541C4763 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C0B26E4289A5E8C31410E253 /* TubePlus */,
+				B08D7836C70A92362DB61F67 /* TubePlusTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		912D93D7ABB35F4F9308698A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				35B4A68CE9B3D0B736549C57 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		48C1F918F2DC25438B523024 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				38A319B0E53B4E515DD7E8B8 /* AdBlockRules.swift in Sources */,
+				1B8CD7C4527A36B8AAA9F771 /* AudioSessionManager.swift in Sources */,
+				1A3ED7AA4B2CC9CA5D10EA4E /* MainPlayerView.swift in Sources */,
+				F8212333C189BECF32BF7C89 /* PlayerViewModel.swift in Sources */,
+				94279DC5246992FC72338F6E /* ScriptInjector.swift in Sources */,
+				3E5FF567064FADE0D55908AE /* SettingsView.swift in Sources */,
+				861230609309ED4FC6A60AF1 /* SponsorBlockService.swift in Sources */,
+				EB78EB4E626E6E11EF04F065 /* SponsorSegment.swift in Sources */,
+				8F05F9BE809D5B9D559F22A7 /* TubePlusApp.swift in Sources */,
+				EE0B3C0D7A1C32252ECE5192 /* UserSettings.swift in Sources */,
+				4F046CCD2AD7D92D09F78031 /* YouTubeURLParser.swift in Sources */,
+				BFE48AF563A0B54E45359333 /* YouTubeWebView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		90A4F534123AE93BD2F89627 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5318E363307EAA2944A37995 /* TubePlusTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1A34499016A91275F26338BB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0B26E4289A5E8C31410E253 /* TubePlus */;
+			targetProxy = 799DB68F033B98E7E9884114 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0793541F836CBCDC696D4043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TubePlus/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = es.wacko87.tubeplus;
+				PRODUCT_NAME = TubePlus;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7098A0517AC55EA4D69ED746 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		77EBFE29226DD89731D97E20 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TubePlus/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = es.wacko87.tubeplus;
+				PRODUCT_NAME = TubePlus;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7CFC778A09970870099A934F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		AA5815ABC11D08ECD13197E1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = es.wacko87.tubeplus.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TubePlus.app/TubePlus";
+			};
+			name = Release;
+		};
+		B3A8CFD34385E926297785C4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = es.wacko87.tubeplus.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TubePlus.app/TubePlus";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2E365ACE4B34B37CFAE8ABEC /* Build configuration list for PBXProject "TubePlus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7CFC778A09970870099A934F /* Debug */,
+				7098A0517AC55EA4D69ED746 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4D17E9BE78430D0C5B6E3B93 /* Build configuration list for PBXNativeTarget "TubePlusTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B3A8CFD34385E926297785C4 /* Debug */,
+				AA5815ABC11D08ECD13197E1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5F018626D7A860BD31E4AD7D /* Build configuration list for PBXNativeTarget "TubePlus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				77EBFE29226DD89731D97E20 /* Debug */,
+				0793541F836CBCDC696D4043 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1C4BC08E77188C9237BD95C7 /* Project object */;
+}
