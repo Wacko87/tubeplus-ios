@@ -225,12 +225,7 @@ enum ScriptInjector {
             if (!video.__tubePlusMutedAd && video.muted) {
                 video.muted = false;
             }
-            if (!video.paused) {
-                video.pause();
-                setTimeout(function() {
-                    video.play().catch(function() {});
-                }, 60);
-            } else {
+            if (video.paused) {
                 video.play().catch(function() {});
             }
         };
@@ -304,8 +299,15 @@ enum ScriptInjector {
         window.addEventListener('pagehide', blockVisibility, true);
         window.addEventListener('blur', blockVisibility, true);
 
-        // Track whether the video was playing before backgrounding so WebKit auto-pause can be recovered.
+        // Track whether the video was playing before backgrounding and block WebKit's synthetic pause().
         window.__tubePlusWasPlayingBeforeBg = false;
+        const origVideoPause = HTMLMediaElement.prototype.pause;
+        HTMLMediaElement.prototype.pause = function() {
+            if (document.__tubePlusBgTransition && window.__tubePlusWasPlayingBeforeBg) {
+                return;
+            }
+            return origVideoPause.apply(this, arguments);
+        };
         document.addEventListener('play', function(e) {
             if (e.target && e.target.tagName === 'VIDEO') {
                 window.__tubePlusWasPlayingBeforeBg = true;

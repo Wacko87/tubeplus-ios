@@ -241,15 +241,12 @@ final class PlayerViewModel {
                     togglePiP()
                 }
             } else {
-                try? await Task.sleep(for: .milliseconds(250))
-                AudioSessionManager.configure(backgroundEnabled: true)
-                _ = try? await webView.evaluateJavaScript(
-                    "window.__tubePlusRebindBackgroundAudio && window.__tubePlusRebindBackgroundAudio();"
-                )
-                try? await Task.sleep(for: .milliseconds(450))
-                _ = try? await webView.evaluateJavaScript(
-                    "window.__tubePlusEnsureBackgroundAudio && window.__tubePlusEnsureBackgroundAudio();"
-                )
+                for delayMs in [80, 250, 600] {
+                    try? await Task.sleep(for: .milliseconds(delayMs))
+                    _ = try? await webView.evaluateJavaScript(
+                        "window.__tubePlusRebindBackgroundAudio && window.__tubePlusRebindBackgroundAudio();"
+                    )
+                }
             }
             _ = try? await webView.evaluateJavaScript("document.__tubePlusBgTransition = false;")
         }

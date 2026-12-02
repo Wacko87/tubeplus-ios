@@ -16,8 +16,8 @@ struct TubePlusApp: App {
                 .onChange(of: settings.backgroundPlayEnabled) { _, newValue in
                     AudioSessionManager.configure(backgroundEnabled: newValue)
                 }
-                .onChange(of: scenePhase) { _, newPhase in
-                    if newPhase == .background || newPhase == .inactive {
+                .onChange(of: scenePhase) { oldPhase, newPhase in
+                    if newPhase == .background && oldPhase != .background {
                         viewModel.handleBackgroundTransition(settings: settings)
                     }
                 }
