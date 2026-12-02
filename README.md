@@ -19,12 +19,16 @@
 
 | Feature | Implementation |
 |---|---|
-| **Dual-Layer Ad Blocking** | `WKContentRuleListStore` network/DOM rules + `WKUserScript` JSON player stripping (`adPlacements`, `playerAds`, `adSlots`) and residual skip-button automation. |
-| **Background Audio Playback** | `AVAudioSession` (`.playback`, `.moviePlayback`) + `UIBackgroundModes: audio` + `document.visibilityState` / `visibilitychange` override so audio continues with screen locked. |
-| **Automatic Picture-in-Picture** | Native WebKit PiP support with automatic transition when backgrounding the app while a video is playing, plus one-tap toolbar control. |
-| **SponsorBlock Integration** | Actor-based `SponsorBlockService` with bounded FIFO cache, in-flight request deduplication, configurable categories, and multi-endpoint fallback (`api.sponsor.ajay.app`, `sponsorblock.inf.re`, `sponsor.ajay.app`). |
+| **Dual-Layer Ad Blocking** | `WKContentRuleListStore` network/DOM rules + `WKUserScript` JSON player stripping (`adPlacements`, `playerAds`, `adSlots`) and instant skip-button/speed automation. |
+| **Background Audio Playback** | `AVAudioSession` (`.playback`, `.moviePlayback`), `UIBackgroundModes: audio`, visibility/blur override, and automatic WebKit pause recovery for uninterrupted music/podcasts. |
+| **Automatic Picture-in-Picture** | Native WebKit PiP support with optional auto-PiP when backgrounding the app, plus a one-tap toolbar button. |
+| **SponsorBlock Integration** | Actor-based `SponsorBlockService` with bounded FIFO cache, request deduplication, configurable categories, and multi-endpoint fallback (`api.sponsor.ajay.app`, `sponsorblock.inf.re`, `sponsor.ajay.app`). |
 | **Persistent Google Sign-In** | Safari mobile `User-Agent` + `WKWebsiteDataStore.default()` cookie persistence so subscriptions, playlists, and watch history stay synced across launches. |
-| **Interface Cleanup** | Live-injected CSS toggles to hide Shorts (with `/shorts/` → `/watch` redirect), comments, and "Open in App" / Premium upsell banners. |
+| **Lock Screen, Dynamic Island & CarPlay** | `MPRemoteCommandCenter` + `MPNowPlayingInfoCenter` integration with Play/Pause, **±15s skip**, and **Next Track** remote controls. |
+| **Sleep Timer** | Built-in countdown timer (`15`, `30`, `45`, `60` min) with a live toolbar badge that automatically pauses playback when time expires. |
+| **Loop & Playback Speed** | Quick-action toggles for single-video **Loop** and playback speed (`1x`, `1.25x`, `1.5x`, `2x`) that persist across videos during the session. |
+| **Clipboard & `tubeplus://` Deep Links** | One-tap **Open Copied Link** from clipboard plus custom `tubeplus://` URL scheme support. |
+| **Interface Cleanup & Zen Mode** | Live-injected CSS toggles to hide Shorts (with `/shorts/` → `/watch` redirect), comments, and upsell banners, plus a collapsible toolbar for edge-to-edge viewing. |
 
 ---
 
