@@ -342,10 +342,39 @@ enum ScriptInjector {
         }
 
         const origParse = JSON.parse;
-        JSON.parse = function() {
+        JSON.parse = function(text) {
+            if (typeof text !== 'string' ||
+                (!text.includes('adPlacements') && !text.includes('playerAds') && !text.includes('adSlots'))) {
+                return origParse.apply(this, arguments);
+            }
             const result = origParse.apply(this, arguments);
             return stripAds(result);
         };
+
+        const origFetch = window.fetch;
+        if (typeof origFetch === 'function') {
+            window.fetch = async function(input, init) {
+                const url = typeof input === 'string' ? input : (input && input.url) || '';
+                const response = await origFetch.apply(this, arguments);
+                if (!url.includes('/youtubei/v1/player')) {
+                    return response;
+                }
+                try {
+                    const text = await response.clone().text();
+                    if (!text.includes('adPlacements') && !text.includes('playerAds') && !text.includes('adSlots')) {
+                        return response;
+                    }
+                    const cleaned = JSON.stringify(stripAds(origParse(text)));
+                    return new Response(cleaned, {
+                        status: response.status,
+                        statusText: response.statusText,
+                        headers: response.headers
+                    });
+                } catch (e) {
+                    return response;
+                }
+            };
+        }
 
         try {
             let initialPlayer = window.ytInitialPlayerResponse;

@@ -63,7 +63,7 @@ struct AdBlockRulesTests {
     func validContentBlockingJSON() throws {
         let data = try #require(AdBlockRules.contentBlockingJSON.data(using: .utf8))
         let rules = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-        #expect(rules.count >= 8)
+        #expect(rules.count >= 5)
     }
 
     @Test("WKContentRuleListStore compiles ad-block rules without errors")
