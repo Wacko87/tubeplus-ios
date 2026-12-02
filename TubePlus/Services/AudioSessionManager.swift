@@ -1,5 +1,6 @@
 import AVFoundation
 import MediaPlayer
+import UIKit
 
 /// Callbacks for Lock Screen, Dynamic Island, and CarPlay media remote commands.
 struct RemoteCommandHandlers: Sendable {
@@ -23,10 +24,11 @@ enum AudioSessionManager {
             if backgroundEnabled {
                 try session.setCategory(
                     .playback,
-                    mode: .moviePlayback,
+                    mode: .default,
                     options: [.allowAirPlay, .allowBluetoothA2DP]
                 )
                 try session.setActive(true)
+                UIApplication.shared.beginReceivingRemoteControlEvents()
             } else {
                 try session.setCategory(.ambient, mode: .default)
             }

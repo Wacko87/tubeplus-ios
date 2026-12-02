@@ -219,6 +219,22 @@ enum ScriptInjector {
             }
         };
 
+        window.__tubePlusRebindBackgroundAudio = function() {
+            const video = document.querySelector('video');
+            if (!video || !window.__tubePlusWasPlayingBeforeBg) return;
+            if (!video.__tubePlusMutedAd && video.muted) {
+                video.muted = false;
+            }
+            if (!video.paused) {
+                video.pause();
+                setTimeout(function() {
+                    video.play().catch(function() {});
+                }, 60);
+            } else {
+                video.play().catch(function() {});
+            }
+        };
+
         window.__tubePlusLoop = false;
         window.__tubePlusSpeed = 1.0;
 
@@ -352,12 +368,17 @@ enum ScriptInjector {
             }
             if (player && (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting'))) {
                 if (video) {
+                    video.__tubePlusMutedAd = true;
                     video.muted = true;
                     video.playbackRate = 16;
                     if (isFinite(video.duration) && video.duration > 0) {
                         video.currentTime = video.duration;
                     }
                 }
+            } else if (video && video.__tubePlusMutedAd) {
+                video.__tubePlusMutedAd = false;
+                video.muted = false;
+                video.playbackRate = window.__tubePlusSpeed || 1.0;
             }
         }
 
