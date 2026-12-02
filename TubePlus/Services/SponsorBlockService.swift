@@ -7,7 +7,11 @@ actor SponsorBlockService {
     private var cacheOrder: [String] = []
     private var inFlightTasks: [String: Task<[SponsorSegment], Never>] = [:]
     private let maxCacheEntries = 100
-    private let baseURL = URL(string: "https://sponsor.ajay.app/api/skipSegments")!
+    private let endpoints: [URL] = [
+        URL(string: "https://api.sponsor.ajay.app/api/skipSegments")!,
+        URL(string: "https://sponsorblock.inf.re/api/skipSegments")!,
+        URL(string: "https://sponsor.ajay.app/api/skipSegments")!
+    ]
 
     init(session: URLSession = .shared) {
         self.session = session
@@ -41,13 +45,14 @@ actor SponsorBlockService {
     }
 
     /// Builds the SponsorBlock API URL with JSON-encoded categories query parameter.
-    func buildURL(videoID: String, categories: [String]) -> URL? {
+    func buildURL(videoID: String, categories: [String], endpoint: URL? = nil) -> URL? {
         guard let categoriesData = try? JSONEncoder().encode(categories),
               let categoriesJSON = String(data: categoriesData, encoding: .utf8) else {
             return nil
         }
 
-        var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
+        let targetBase = endpoint ?? endpoints[0]
+        var components = URLComponents(url: targetBase, resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "videoID", value: videoID),
             URLQueryItem(name: "categories", value: categoriesJSON)
@@ -69,32 +74,39 @@ actor SponsorBlockService {
         sortedCategories: [String],
         cacheKey: String
     ) async -> [SponsorSegment] {
-        guard let requestURL = buildURL(videoID: videoID, categories: sortedCategories) else {
-            return []
-        }
-
-        var request = URLRequest(url: requestURL)
-        request.timeoutInterval = 6
-        request.setValue("TubePlus/1.0", forHTTPHeaderField: "User-Agent")
-
-        do {
-            let (data, response) = try await session.data(for: request)
-            guard let httpResponse = response as? HTTPURLResponse else { return [] }
-            if httpResponse.statusCode == 404 {
-                storeInCache([], forKey: cacheKey)
-                return []
-            }
-            guard (200...299).contains(httpResponse.statusCode) else {
-                return []
+        for endpoint in endpoints {
+            guard let requestURL = buildURL(
+                videoID: videoID,
+                categories: sortedCategories,
+                endpoint: endpoint
+            ) else {
+                continue
             }
 
-            let decoded = try JSONDecoder().decode([SponsorSegment].self, from: data)
-            let filtered = decoded.filter { $0.duration > 0.25 }
-            storeInCache(filtered, forKey: cacheKey)
-            return filtered
-        } catch {
-            return []
+            var request = URLRequest(url: requestURL)
+            request.timeoutInterval = 5
+            request.setValue("TubePlus/1.0", forHTTPHeaderField: "User-Agent")
+
+            do {
+                let (data, response) = try await session.data(for: request)
+                guard let httpResponse = response as? HTTPURLResponse else { continue }
+                if httpResponse.statusCode == 404 {
+                    storeInCache([], forKey: cacheKey)
+                    return []
+                }
+                guard (200...299).contains(httpResponse.statusCode) else {
+                    continue
+                }
+
+                let decoded = try JSONDecoder().decode([SponsorSegment].self, from: data)
+                let filtered = decoded.filter { $0.duration > 0.25 }
+                storeInCache(filtered, forKey: cacheKey)
+                return filtered
+            } catch {
+                continue
+            }
         }
+        return []
     }
 
     private func storeInCache(_ segments: [SponsorSegment], forKey key: String) {

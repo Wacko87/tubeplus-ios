@@ -314,6 +314,7 @@ enum ScriptInjector {
         window.__tubePlusSetSegments = function(segments) {
             window.__tubePlusSegments = Array.isArray(segments) ? segments : [];
             lastSkippedUUID = '';
+            attachTimeUpdate();
         };
 
         function attachTimeUpdate() {
@@ -342,6 +343,7 @@ enum ScriptInjector {
             });
         }
 
+        document.addEventListener('play', attachTimeUpdate, true);
         window.addEventListener('yt-navigate-finish', attachTimeUpdate);
         window.addEventListener('DOMContentLoaded', attachTimeUpdate, { once: true });
         attachTimeUpdate();
