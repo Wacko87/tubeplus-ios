@@ -17,8 +17,8 @@ struct TubePlusApp: App {
                     AudioSessionManager.configure(backgroundEnabled: newValue)
                 }
                 .onChange(of: scenePhase) { _, newPhase in
-                    if newPhase == .background {
-                        viewModel.triggerAutoPiPIfPlaying(settings: settings)
+                    if newPhase == .background || newPhase == .inactive {
+                        viewModel.handleBackgroundTransition(settings: settings)
                     }
                 }
         }

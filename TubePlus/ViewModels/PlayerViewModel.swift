@@ -139,15 +139,30 @@ final class PlayerViewModel {
         webView?.evaluateJavaScript("window.__tubePlusEnterPiP && window.__tubePlusEnterPiP();")
     }
 
-    func triggerAutoPiPIfPlaying(settings: UserSettings) {
-        guard settings.autoPiPEnabled, let webView else { return }
+    func handleBackgroundTransition(settings: UserSettings) {
+        guard settings.backgroundPlayEnabled else { return }
+        AudioSessionManager.configure(backgroundEnabled: true)
+        AudioSessionManager.updateNowPlaying(title: pageTitle)
+
+        guard let webView else { return }
         Task {
-            let result = try? await webView.evaluateJavaScript(
-                "window.__tubePlusIsPlaying && window.__tubePlusIsPlaying();"
-            )
-            if let isPlaying = result as? Bool, isPlaying {
-                togglePiP()
+            _ = try? await webView.evaluateJavaScript("document.__tubePlusBgTransition = true;")
+            if settings.autoPiPEnabled {
+                let result = try? await webView.evaluateJavaScript(
+                    "window.__tubePlusIsPlaying && window.__tubePlusIsPlaying();"
+                )
+                if let isPlaying = result as? Bool, isPlaying {
+                    togglePiP()
+                }
+            } else {
+                for delayMs in [150, 450] {
+                    try? await Task.sleep(for: .milliseconds(delayMs))
+                    _ = try? await webView.evaluateJavaScript(
+                        "window.__tubePlusEnsureBackgroundAudio && window.__tubePlusEnsureBackgroundAudio();"
+                    )
+                }
             }
+            _ = try? await webView.evaluateJavaScript("document.__tubePlusBgTransition = false;")
         }
     }
 

@@ -210,6 +210,14 @@ enum ScriptInjector {
             const video = document.querySelector('video');
             return !!(video && !video.paused && !video.ended && video.readyState > 2);
         };
+
+        window.__tubePlusEnsureBackgroundAudio = function() {
+            const video = document.querySelector('video');
+            if (!video) return;
+            if (video.paused && window.__tubePlusWasPlayingBeforeBg) {
+                video.play().catch(function() {});
+            }
+        };
     })();
     """
 
@@ -231,6 +239,20 @@ enum ScriptInjector {
         document.addEventListener('webkitvisibilitychange', blockVisibility, true);
         window.addEventListener('visibilitychange', blockVisibility, true);
         window.addEventListener('pagehide', blockVisibility, true);
+        window.addEventListener('blur', blockVisibility, true);
+
+        // Track whether the video was playing before backgrounding so WebKit auto-pause can be recovered.
+        window.__tubePlusWasPlayingBeforeBg = false;
+        document.addEventListener('play', function(e) {
+            if (e.target && e.target.tagName === 'VIDEO') {
+                window.__tubePlusWasPlayingBeforeBg = true;
+            }
+        }, true);
+        document.addEventListener('pause', function(e) {
+            if (e.target && e.target.tagName === 'VIDEO' && !document.__tubePlusBgTransition) {
+                window.__tubePlusWasPlayingBeforeBg = false;
+            }
+        }, true);
     })();
     """
 

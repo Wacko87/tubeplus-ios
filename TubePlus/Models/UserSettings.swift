@@ -56,7 +56,7 @@ final class UserSettings {
         self.defaults = defaults
         self.adBlockEnabled = defaults.object(forKey: Keys.adBlockEnabled) as? Bool ?? true
         self.backgroundPlayEnabled = defaults.object(forKey: Keys.backgroundPlayEnabled) as? Bool ?? true
-        self.autoPiPEnabled = defaults.object(forKey: Keys.autoPiPEnabled) as? Bool ?? true
+        self.autoPiPEnabled = defaults.object(forKey: Keys.autoPiPEnabled) as? Bool ?? false
         self.sponsorBlockEnabled = defaults.object(forKey: Keys.sponsorBlockEnabled) as? Bool ?? true
         self.hideShortsEnabled = defaults.object(forKey: Keys.hideShortsEnabled) as? Bool ?? true
         self.hideCommentsEnabled = defaults.object(forKey: Keys.hideCommentsEnabled) as? Bool ?? false
