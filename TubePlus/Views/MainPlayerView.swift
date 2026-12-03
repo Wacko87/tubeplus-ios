@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Primary player container with modern floating glass controls, SponsorBlock toast, and Zen mode.
+/// Primary player container with spacious Liquid Glass controls, SponsorBlock toast, and Zen mode.
 struct MainPlayerView: View {
     @Bindable var viewModel: PlayerViewModel
     @Bindable var settings: UserSettings
@@ -8,6 +8,8 @@ struct MainPlayerView: View {
     @State private var showingSettings = false
     @State private var showingPlaylists = false
     @State private var isToolbarCollapsed = false
+
+    private let crimson = Color(red: 0.95, green: 0.14, blue: 0.18)
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -59,7 +61,7 @@ struct MainPlayerView: View {
             Rectangle()
                 .fill(
                     LinearGradient(
-                        colors: [Color(red: 0.95, green: 0.14, blue: 0.18), Color(red: 1.0, green: 0.36, blue: 0.25)],
+                        colors: [crimson, Color(red: 1.0, green: 0.36, blue: 0.25)],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
@@ -71,22 +73,22 @@ struct MainPlayerView: View {
     }
 
     private var topControlBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 10) {
             navigationCluster
 
-            Spacer(minLength: 2)
+            Spacer(minLength: 4)
 
             brandStatusPill
 
-            Spacer(minLength: 2)
+            Spacer(minLength: 4)
 
             actionCluster
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(
             LinearGradient(
-                colors: [Color(white: 0.06), Color.black.opacity(0.92)],
+                colors: [Color(white: 0.06), Color.black.opacity(0.94)],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -94,24 +96,24 @@ struct MainPlayerView: View {
     }
 
     private var navigationCluster: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 18) {
             Button("Back", systemImage: "chevron.left", action: viewModel.goBack)
                 .labelStyle(.iconOnly)
                 .disabled(!viewModel.canGoBack)
-                .opacity(viewModel.canGoBack ? 1 : 0.35)
+                .opacity(viewModel.canGoBack ? 1 : 0.32)
 
             Button("Forward", systemImage: "chevron.right", action: viewModel.goForward)
                 .labelStyle(.iconOnly)
                 .disabled(!viewModel.canGoForward)
-                .opacity(viewModel.canGoForward ? 1 : 0.35)
+                .opacity(viewModel.canGoForward ? 1 : 0.32)
 
             Button("Home", systemImage: "house.fill", action: viewModel.goHome)
                 .labelStyle(.iconOnly)
         }
-        .font(.system(size: 13, weight: .semibold))
+        .font(.system(size: 17, weight: .semibold))
         .foregroundStyle(.white)
-        .padding(.horizontal, 11)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
         .modifier(TubeGlassCapsule(interactive: true))
     }
 
@@ -119,106 +121,70 @@ struct MainPlayerView: View {
         Group {
             if let remaining = viewModel.sleepTimerRemainingSeconds {
                 Label(formatTimer(remaining), systemImage: "moon.fill")
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.bold))
                     .lineLimit(1)
                     .fixedSize()
                     .foregroundStyle(.indigo)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(.indigo.opacity(0.16), in: Capsule())
-                    .overlay(Capsule().stroke(.indigo.opacity(0.35), lineWidth: 0.5))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(.indigo.opacity(0.18), in: Capsule())
+                    .overlay(Capsule().stroke(.indigo.opacity(0.4), lineWidth: 0.75))
             } else if viewModel.activeSegmentsCount > 0 && settings.sponsorBlockEnabled {
-                Label("\(viewModel.activeSegmentsCount) SB", systemImage: "shield.checkered")
-                    .font(.caption.weight(.semibold))
+                Label("\(viewModel.activeSegmentsCount)", systemImage: "shield.checkered")
+                    .font(.caption.weight(.bold))
                     .lineLimit(1)
                     .fixedSize()
                     .foregroundStyle(.green)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(.green.opacity(0.14), in: Capsule())
-                    .overlay(Capsule().stroke(.green.opacity(0.3), lineWidth: 0.5))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(.green.opacity(0.16), in: Capsule())
+                    .overlay(Capsule().stroke(.green.opacity(0.35), lineWidth: 0.75))
                     .accessibilityLabel("\(viewModel.activeSegmentsCount) SponsorBlock segments")
             } else {
-                HStack(spacing: 5) {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 18, height: 18)
-                        .background(
-                            LinearGradient(
-                                colors: [Color(red: 0.95, green: 0.14, blue: 0.18), Color(red: 0.72, green: 0.06, blue: 0.14)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            in: RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        )
-                    Text("TubePlus")
-                        .font(.caption.weight(.semibold))
-                        .lineLimit(1)
-                        .fixedSize()
-                        .foregroundStyle(.white.opacity(0.9))
-                }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 5)
+                Image(systemName: "play.fill")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(
+                        LinearGradient(
+                            colors: [crimson, Color(red: 0.68, green: 0.05, blue: 0.12)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
+                    .shadow(color: crimson.opacity(0.35), radius: 6, y: 2)
+                    .accessibilityHidden(true)
             }
         }
     }
 
     private var actionCluster: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 18) {
+            Button("Local Playlists", systemImage: "music.note.list") {
+                showingPlaylists = true
+            }
+            .labelStyle(.iconOnly)
+
             Button("Picture in Picture", systemImage: "pip.enter", action: viewModel.togglePiP)
                 .labelStyle(.iconOnly)
 
-            Button("Reload", systemImage: "arrow.clockwise", action: viewModel.reload)
-                .labelStyle(.iconOnly)
+            quickActionsMenu
 
-            Button {
-                if viewModel.isSignedIn {
-                    showingSettings = true
-                } else {
-                    viewModel.openGoogleSignIn()
-                }
-            } label: {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: viewModel.isSignedIn ? "person.crop.circle.fill" : "person.crop.circle")
-                    if viewModel.isSignedIn {
-                        Circle()
-                            .fill(.green)
-                            .frame(width: 7, height: 7)
-                            .offset(x: 2, y: -1)
-                    }
-                }
-            }
-            .accessibilityLabel(viewModel.isSignedIn ? "Google Account Connected" : "Sign In with Google")
-
-            Button("Settings", systemImage: "slider.horizontal.3") {
+            Button("Settings", systemImage: "gearshape.fill") {
                 showingSettings = true
             }
             .labelStyle(.iconOnly)
-
-            quickActionsMenu
-
-            Button("Hide Toolbar", systemImage: "chevron.up") {
-                isToolbarCollapsed = true
-            }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(.white.opacity(0.7))
         }
-        .font(.system(size: 13, weight: .semibold))
+        .font(.system(size: 17, weight: .semibold))
         .foregroundStyle(.white)
-        .padding(.horizontal, 11)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
         .modifier(TubeGlassCapsule(interactive: true))
     }
 
     private var quickActionsMenu: some View {
         Menu {
-            Button {
-                showingPlaylists = true
-            } label: {
-                Label("Local Playlists", systemImage: "music.note.list")
-            }
-
             if viewModel.currentVideoID != nil {
                 Button {
                     viewModel.showingSaveToPlaylist = true
@@ -227,13 +193,19 @@ struct MainPlayerView: View {
                 }
             }
 
-            Divider()
-
             Button {
                 viewModel.openClipboardLink()
             } label: {
                 Label("Open Copied Link", systemImage: "link.badge.plus")
             }
+
+            Button {
+                viewModel.reload()
+            } label: {
+                Label("Reload Page", systemImage: "arrow.clockwise")
+            }
+
+            Divider()
 
             Button {
                 viewModel.toggleLoop()
@@ -279,16 +251,31 @@ struct MainPlayerView: View {
             } label: {
                 Label("Sleep Timer", systemImage: "moon.zzz.fill")
             }
+
+            Divider()
+
+            Button {
+                if viewModel.isSignedIn {
+                    showingSettings = true
+                } else {
+                    viewModel.openGoogleSignIn()
+                }
+            } label: {
+                Label(
+                    viewModel.isSignedIn ? "Google Account Connected" : "Sign In with Google",
+                    systemImage: viewModel.isSignedIn ? "person.crop.circle.badge.checkmark" : "person.crop.circle"
+                )
+            }
+
+            Button {
+                isToolbarCollapsed = true
+            } label: {
+                Label("Hide Top Bar (Zen Mode)", systemImage: "chevron.up")
+            }
         } label: {
             Image(systemName: "ellipsis.circle")
         }
         .accessibilityLabel("Quick Actions")
-    }
-
-    private func formatTimer(_ seconds: Int) -> String {
-        let m = seconds / 60
-        let s = seconds % 60
-        return String(format: "%d:%02d", m, s)
     }
 
     private var collapsedRestoreButton: some View {
@@ -297,10 +284,10 @@ struct MainPlayerView: View {
         } label: {
             Label("Show Controls", systemImage: "chevron.down")
                 .labelStyle(.iconOnly)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(.white.opacity(0.85))
-                .padding(.horizontal, 16)
-                .padding(.vertical, 6)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
                 .modifier(TubeGlassCapsule(interactive: true))
         }
     }
@@ -309,9 +296,15 @@ struct MainPlayerView: View {
         Label(text, systemImage: "forward.fill")
             .font(.caption.weight(.semibold))
             .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
             .modifier(TubeGlassCapsule(interactive: false))
+    }
+
+    private func formatTimer(_ seconds: Int) -> String {
+        let m = seconds / 60
+        let s = seconds % 60
+        return String(format: "%d:%02d", m, s)
     }
 }
 
