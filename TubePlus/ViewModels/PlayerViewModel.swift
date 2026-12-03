@@ -100,18 +100,11 @@ final class PlayerViewModel {
         } else {
             injectSegments([])
         }
-
-        if videoID != nil {
-            syncNowPlayingFromWebView()
-        }
     }
 
     func handleTitleChange(_ title: String) {
         guard !title.isEmpty, title != pageTitle else { return }
         pageTitle = title
-        if currentVideoID != nil {
-            syncNowPlayingFromWebView()
-        }
     }
 
     func handleBridgeMessage(_ message: BridgeMessage, settings: UserSettings) {
@@ -280,20 +273,16 @@ final class PlayerViewModel {
 
     func prepareForBackground(settings: UserSettings) {
         guard settings.backgroundPlayEnabled else { return }
-        AudioSessionManager.startBackgroundKeepAlive()
         webView?.evaluateJavaScript("document.__tubePlusBgTransition = true;")
-        syncNowPlayingFromWebView()
     }
 
     func handleForegroundTransition() {
-        AudioSessionManager.stopBackgroundKeepAlive()
         webView?.evaluateJavaScript("document.__tubePlusBgTransition = false;")
     }
 
     func handleBackgroundTransition(settings: UserSettings) {
         guard settings.backgroundPlayEnabled else { return }
-        AudioSessionManager.startBackgroundKeepAlive()
-        syncNowPlayingFromWebView()
+        AudioSessionManager.configure(backgroundEnabled: true)
 
         guard let webView else { return }
         Task {
@@ -306,13 +295,12 @@ final class PlayerViewModel {
                     togglePiP()
                 }
             } else {
-                for delayMs in [80, 250, 600, 1200] {
+                for delayMs in [80, 250, 600] {
                     try? await Task.sleep(for: .milliseconds(delayMs))
                     _ = try? await webView.evaluateJavaScript(
                         "window.__tubePlusRebindBackgroundAudio && window.__tubePlusRebindBackgroundAudio();"
                     )
                 }
-                syncNowPlayingFromWebView()
             }
         }
     }

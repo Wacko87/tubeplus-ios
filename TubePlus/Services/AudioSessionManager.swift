@@ -17,40 +17,11 @@ struct RemoteCommandHandlers: Sendable {
 enum AudioSessionManager {
     private static var commandsConfigured = false
     private static var notificationsConfigured = false
+    private static var isConfiguredForBackground = false
     private static var handlers: RemoteCommandHandlers?
-    private static var keepAlivePlayer: AVAudioPlayer?
-
-    private static let silentWAVData: Data = {
-        let sampleRate: UInt32 = 8000
-        let dataSize: UInt32 = sampleRate * 2 // 1 second, 16-bit mono
-        var data = Data()
-        data.append(contentsOf: "RIFF".utf8)
-        var chunkSize = (36 + dataSize).littleEndian
-        data.append(Data(bytes: &chunkSize, count: 4))
-        data.append(contentsOf: "WAVE".utf8)
-        data.append(contentsOf: "fmt ".utf8)
-        var subchunk1Size = UInt32(16).littleEndian
-        data.append(Data(bytes: &subchunk1Size, count: 4))
-        var audioFormat = UInt16(1).littleEndian
-        data.append(Data(bytes: &audioFormat, count: 2))
-        var numChannels = UInt16(1).littleEndian
-        data.append(Data(bytes: &numChannels, count: 2))
-        var sr = sampleRate.littleEndian
-        data.append(Data(bytes: &sr, count: 4))
-        var byteRate = (sampleRate * 2).littleEndian
-        data.append(Data(bytes: &byteRate, count: 4))
-        var blockAlign = UInt16(2).littleEndian
-        data.append(Data(bytes: &blockAlign, count: 2))
-        var bitsPerSample = UInt16(16).littleEndian
-        data.append(Data(bytes: &bitsPerSample, count: 2))
-        data.append(contentsOf: "data".utf8)
-        var subchunk2Size = dataSize.littleEndian
-        data.append(Data(bytes: &subchunk2Size, count: 4))
-        data.append(Data(count: Int(dataSize)))
-        return data
-    }()
 
     static func configure(backgroundEnabled: Bool) {
+        guard isConfiguredForBackground != backgroundEnabled else { return }
         let session = AVAudioSession.sharedInstance()
         do {
             if backgroundEnabled {
@@ -61,8 +32,10 @@ enum AudioSessionManager {
                 )
                 try session.setActive(true)
                 UIApplication.shared.beginReceivingRemoteControlEvents()
+                isConfiguredForBackground = true
             } else {
                 try session.setCategory(.ambient, mode: .default)
+                isConfiguredForBackground = false
             }
         } catch {
             // Audio session errors are non-fatal on Simulator or restricted environments.
@@ -134,14 +107,11 @@ enum AudioSessionManager {
                       let type = AVAudioSession.InterruptionType(rawValue: typeValue) else { return }
                 switch type {
                 case .began:
-                    keepAlivePlayer?.pause()
+                    break
                 case .ended:
                     let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue ?? 0)
                     if options.contains(.shouldResume) {
                         try? AVAudioSession.sharedInstance().setActive(true)
-                        if keepAlivePlayer != nil {
-                            keepAlivePlayer?.play()
-                        }
                         handlers?.onPlay()
                     }
                 @unknown default:
@@ -184,29 +154,5 @@ enum AudioSessionManager {
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = elapsedTime
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-    }
-
-    static func startBackgroundKeepAlive() {
-        configure(backgroundEnabled: true)
-        if let player = keepAlivePlayer {
-            if !player.isPlaying {
-                player.play()
-            }
-            return
-        }
-        do {
-            let player = try AVAudioPlayer(data: silentWAVData, fileTypeHint: AVFileType.wav.rawValue)
-            player.numberOfLoops = -1
-            player.volume = 0.001
-            player.prepareToPlay()
-            player.play()
-            keepAlivePlayer = player
-        } catch {
-            // Non-fatal on Simulator or restricted audio environments.
-        }
-    }
-
-    static func stopBackgroundKeepAlive() {
-        keepAlivePlayer?.stop()
     }
 }
