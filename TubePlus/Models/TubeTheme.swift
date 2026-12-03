@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// TubePlus Cinema OLED design tokens generated with ui-ux-pro-max.
+/// TubePlus Minimalist Swiss Light design tokens (warm off-white, Swiss ink black, hairline borders, scarlet accent).
 enum TubeTheme {
-    static let oledBlack = Color(red: 0.0, green: 0.0, blue: 0.0)
-    static let cinemaSurface = Color(red: 15 / 255, green: 15 / 255, blue: 35 / 255)      // #0F0F23
-    static let midnightAccent = Color(red: 30 / 255, green: 27 / 255, blue: 75 / 255)     // #1E1B4B
-    static let playCrimson = Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255)       // #E11D48
-    static let coralGlow = Color(red: 251 / 255, green: 113 / 255, blue: 133 / 255)       // #FB7185
-    static let iceText = Color(red: 248 / 255, green: 250 / 255, blue: 252 / 255)         // #F8FAFC
+    static let swissCanvas = Color(red: 248 / 255, green: 248 / 255, blue: 246 / 255)   // #F8F8F6
+    static let swissCard = Color.white                                                    // #FFFFFF
+    static let swissInk = Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255)          // #0A0A0A
+    static let swissMuted = Color(red: 107 / 255, green: 114 / 255, blue: 128 / 255)     // #6B7280
+    static let swissHairline = Color(red: 226 / 255, green: 226 / 255, blue: 220 / 255)  // #E2E2DC
+    static let playCrimson = Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255)      // #E11D48
 }

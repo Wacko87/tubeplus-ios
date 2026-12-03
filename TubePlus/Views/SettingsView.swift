@@ -1,13 +1,11 @@
 import SwiftUI
 
-/// Modern Pro settings sheet with hero protection card, color-coded toggles, and session telemetry.
+/// Minimalist Swiss Light settings view with crisp white cards, 1px hairline dividers, and scarlet accents.
 struct SettingsView: View {
     @Bindable var settings: UserSettings
     @Bindable var viewModel: PlayerViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var isClearingCache = false
-
-    private let crimson = TubeTheme.playCrimson
 
     var body: some View {
         NavigationStack {
@@ -22,7 +20,7 @@ struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(TubeTheme.oledBlack.ignoresSafeArea())
+            .background(TubeTheme.swissCanvas.ignoresSafeArea())
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -31,29 +29,23 @@ struct SettingsView: View {
                         dismiss()
                     }
                     .fontWeight(.semibold)
+                    .foregroundStyle(TubeTheme.playCrimson)
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
     }
 
     private var heroHeaderSection: some View {
         Section {
             HStack(spacing: 14) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [crimson, Color(red: 0.65, green: 0.05, blue: 0.12)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 56, height: 56)
-                        .shadow(color: crimson.opacity(0.35), radius: 10, y: 4)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(TubeTheme.playCrimson)
+                        .frame(width: 52, height: 52)
 
                     Image(systemName: "play.fill")
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(.white)
                 }
 
@@ -61,12 +53,13 @@ struct SettingsView: View {
                     HStack(spacing: 6) {
                         Text("TubePlus")
                             .font(.title3.weight(.bold))
-                        Text("PRO")
+                            .foregroundStyle(TubeTheme.swissInk)
+                        Text("SWISS")
                             .font(.caption2.weight(.heavy))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(crimson, in: Capsule())
+                            .background(TubeTheme.swissInk, in: Capsule())
                     }
 
                     Text(
@@ -74,21 +67,15 @@ struct SettingsView: View {
                             ? "Ad-Blocking & Protection Active"
                             : "Standard Mode"
                     )
-                    .font(.caption)
-                    .foregroundStyle(settings.adBlockEnabled ? .green : .secondary)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(settings.adBlockEnabled ? TubeTheme.playCrimson : TubeTheme.swissMuted)
                 }
 
                 Spacer()
             }
             .padding(.vertical, 6)
         }
-        .listRowBackground(
-            LinearGradient(
-                colors: [TubeTheme.midnightAccent, TubeTheme.cinemaSurface],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        .listRowBackground(TubeTheme.swissCard)
     }
 
     private var accountSection: some View {
@@ -96,15 +83,16 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 SettingIconBadge(
                     systemName: viewModel.isSignedIn ? "person.crop.circle.badge.checkmark" : "person.crop.circle",
-                    color: viewModel.isSignedIn ? .green : .gray
+                    color: viewModel.isSignedIn ? .green : TubeTheme.swissMuted
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(viewModel.isSignedIn ? "Google Account Connected" : "Guest Session")
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(TubeTheme.swissInk)
                     Text(viewModel.isSignedIn ? "Subscriptions & history synced" : "Sign in to sync subscriptions")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(TubeTheme.swissMuted)
                 }
 
                 Spacer()
@@ -124,7 +112,7 @@ struct SettingsView: View {
                         dismiss()
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(crimson)
+                    .tint(TubeTheme.playCrimson)
                     .controlSize(.small)
                 }
             }
@@ -132,7 +120,7 @@ struct SettingsView: View {
         } header: {
             Text("Account & Sync")
         }
-
+        .listRowBackground(TubeTheme.swissCard)
     }
 
     private var playbackSection: some View {
@@ -141,7 +129,7 @@ struct SettingsView: View {
                 Label {
                     Text("Block Video & Banner Ads")
                 } icon: {
-                    SettingIconBadge(systemName: "shield.lefthalf.filled", color: crimson)
+                    SettingIconBadge(systemName: "shield.lefthalf.filled", color: TubeTheme.playCrimson)
                 }
             }
 
@@ -149,7 +137,7 @@ struct SettingsView: View {
                 Label {
                     Text("Background Audio Playback")
                 } icon: {
-                    SettingIconBadge(systemName: "waveform", color: .indigo)
+                    SettingIconBadge(systemName: "waveform", color: TubeTheme.swissInk)
                 }
             }
 
@@ -165,7 +153,8 @@ struct SettingsView: View {
         } footer: {
             Text("Keep Auto Picture-in-Picture off for audio-only playback while using other apps.")
         }
-        .listRowBackground(TubeTheme.cinemaSurface)
+        .tint(TubeTheme.playCrimson)
+        .listRowBackground(TubeTheme.swissCard)
     }
 
     private var cleanupSection: some View {
@@ -196,6 +185,7 @@ struct SettingsView: View {
         } header: {
             Text("Interface Cleanup")
         }
+        .tint(TubeTheme.playCrimson)
         .onChange(of: [
             settings.hideShortsEnabled,
             settings.hideOpenAppBannerEnabled,
@@ -203,7 +193,7 @@ struct SettingsView: View {
         ]) { _, _ in
             viewModel.applyLiveCSS(settings: settings)
         }
-        .listRowBackground(TubeTheme.cinemaSurface)
+        .listRowBackground(TubeTheme.swissCard)
     }
 
     private var sponsorBlockSection: some View {
@@ -233,7 +223,8 @@ struct SettingsView: View {
         } footer: {
             Text("Automatically skips sponsored segments using community timestamps.")
         }
-        .listRowBackground(TubeTheme.cinemaSurface)
+        .tint(TubeTheme.playCrimson)
+        .listRowBackground(TubeTheme.swissCard)
     }
 
     private var statsSection: some View {
@@ -243,13 +234,13 @@ struct SettingsView: View {
                     title: "Ads Blocked",
                     value: viewModel.blockedAdsCount,
                     systemImage: "shield.fill",
-                    accent: crimson
+                    accent: TubeTheme.playCrimson
                 )
                 StatTile(
                     title: "Sponsors Skipped",
                     value: viewModel.skippedSegmentsCount,
                     systemImage: "forward.fill",
-                    accent: .green
+                    accent: TubeTheme.swissInk
                 )
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
@@ -271,7 +262,7 @@ struct SettingsView: View {
                 }
             }
             .foregroundStyle(.white)
-            .listRowBackground(crimson)
+            .listRowBackground(TubeTheme.playCrimson)
 
             Button(role: .destructive) {
                 isClearingCache = true
@@ -291,7 +282,7 @@ struct SettingsView: View {
                 }
             }
             .disabled(isClearingCache)
-            .listRowBackground(TubeTheme.cinemaSurface)
+            .listRowBackground(TubeTheme.swissCard)
         }
     }
 }
@@ -305,7 +296,7 @@ private struct SettingIconBadge: View {
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: 28, height: 28)
-            .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }
 }
 
@@ -323,18 +314,18 @@ private struct StatTile: View {
                     .foregroundStyle(accent)
                 Text(title)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(TubeTheme.swissMuted)
             }
             Text("\(value)")
                 .font(.system(.title2, design: .rounded, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(TubeTheme.swissInk)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(TubeTheme.cinemaSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(TubeTheme.swissCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(TubeTheme.iceText.opacity(0.08), lineWidth: 0.75)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(TubeTheme.swissHairline, lineWidth: 1)
         )
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Cinema-grid local playlist library using pure OLED black, midnight obsidian cards, and type-safe navigation.
+/// Minimalist Swiss Light local playlist library with editorial 2-column grid and type-safe navigation.
 struct PlaylistsView: View {
     @Bindable var viewModel: PlayerViewModel
     @Environment(\.dismiss) private var dismiss
@@ -30,10 +30,10 @@ struct PlaylistsView: View {
                     }
                 } else {
                     ScrollView {
-                        LazyVGrid(columns: columns, spacing: 16) {
+                        LazyVGrid(columns: columns, spacing: 14) {
                             ForEach(viewModel.playlistStore.playlists) { playlist in
                                 NavigationLink(value: playlist.id) {
-                                    PlaylistCinemaCard(playlist: playlist)
+                                    PlaylistSwissCard(playlist: playlist)
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu {
@@ -47,7 +47,7 @@ struct PlaylistsView: View {
                     }
                 }
             }
-            .background(TubeTheme.oledBlack.ignoresSafeArea())
+            .background(TubeTheme.swissCanvas.ignoresSafeArea())
             .navigationTitle("Local Playlists")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: UUID.self) { playlistID in
@@ -60,12 +60,14 @@ struct PlaylistsView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Done") { dismiss() }
+                        .foregroundStyle(TubeTheme.swissInk)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("New Playlist", systemImage: "plus") {
                         newPlaylistName = ""
                         showingNewPlaylistAlert = true
                     }
+                    .tint(TubeTheme.playCrimson)
                 }
             }
             .alert("New Playlist", isPresented: $showingNewPlaylistAlert) {
@@ -76,11 +78,11 @@ struct PlaylistsView: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
     }
 }
 
-private struct PlaylistCinemaCard: View {
+private struct PlaylistSwissCard: View {
     let playlist: LocalPlaylist
 
     var body: some View {
@@ -101,47 +103,43 @@ private struct PlaylistCinemaCard: View {
 
                 Text("\(playlist.videos.count)")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(TubeTheme.iceText)
+                    .foregroundStyle(.white)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(TubeTheme.oledBlack.opacity(0.75), in: Capsule())
+                    .background(TubeTheme.swissInk.opacity(0.85), in: Capsule())
                     .padding(8)
             }
             .frame(height: 102)
             .frame(maxWidth: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(playlist.name)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(TubeTheme.iceText)
+                    .foregroundStyle(TubeTheme.swissInk)
                     .lineLimit(1)
                 Text(playlist.videos.count == 1 ? "1 video" : "\(playlist.videos.count) videos")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(TubeTheme.swissMuted)
             }
             .padding(.horizontal, 4)
             .padding(.bottom, 4)
         }
         .padding(8)
-        .background(TubeTheme.cinemaSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(TubeTheme.swissCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(TubeTheme.iceText.opacity(0.08), lineWidth: 0.75)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(TubeTheme.swissHairline, lineWidth: 1)
         )
     }
 
     private var placeholderCover: some View {
-        LinearGradient(
-            colors: [TubeTheme.midnightAccent, TubeTheme.cinemaSurface],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .overlay(
-            Image(systemName: "play.fill")
-                .font(.title2)
-                .foregroundStyle(TubeTheme.playCrimson.opacity(0.85))
-        )
+        TubeTheme.swissCanvas
+            .overlay(
+                Image(systemName: "play.fill")
+                    .font(.title2)
+                    .foregroundStyle(TubeTheme.playCrimson)
+            )
     }
 }
 
@@ -173,7 +171,7 @@ private struct PlaylistDetailView: View {
                             }
                             .padding(.vertical, 4)
                         }
-                        .foregroundStyle(TubeTheme.iceText)
+                        .foregroundStyle(.white)
                         .listRowBackground(TubeTheme.playCrimson)
                     }
 
@@ -189,10 +187,10 @@ private struct PlaylistDetailView: View {
                                         case let .success(image):
                                             image.resizable().scaledToFill()
                                         default:
-                                            TubeTheme.midnightAccent
+                                            TubeTheme.swissCanvas
                                                 .overlay(
                                                     Image(systemName: "play.rectangle.fill")
-                                                        .foregroundStyle(.secondary)
+                                                        .foregroundStyle(TubeTheme.swissMuted)
                                                 )
                                         }
                                     }
@@ -202,16 +200,16 @@ private struct PlaylistDetailView: View {
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(video.title)
                                             .font(.subheadline.weight(.medium))
-                                            .foregroundStyle(TubeTheme.iceText)
+                                            .foregroundStyle(TubeTheme.swissInk)
                                             .lineLimit(2)
                                         Text(video.id)
                                             .font(.caption2)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(TubeTheme.swissMuted)
                                     }
                                 }
                                 .padding(.vertical, 2)
                             }
-                            .listRowBackground(TubeTheme.cinemaSurface)
+                            .listRowBackground(TubeTheme.swissCard)
                         }
                         .onDelete { indexSet in
                             for index in indexSet {
@@ -231,7 +229,7 @@ private struct PlaylistDetailView: View {
                 )
             }
         }
-        .background(TubeTheme.oledBlack.ignoresSafeArea())
+        .background(TubeTheme.swissCanvas.ignoresSafeArea())
         .navigationTitle(playlist?.name ?? "Playlist")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -260,7 +258,7 @@ struct SaveToPlaylistSheet: View {
                         .controlSize(.small)
                         .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
-                    .listRowBackground(TubeTheme.cinemaSurface)
+                    .listRowBackground(TubeTheme.swissCard)
                 }
 
                 if !viewModel.playlistStore.playlists.isEmpty {
@@ -272,21 +270,21 @@ struct SaveToPlaylistSheet: View {
                             } label: {
                                 HStack {
                                     Label(playlist.name, systemImage: "music.note.list")
-                                        .foregroundStyle(TubeTheme.iceText)
+                                        .foregroundStyle(TubeTheme.swissInk)
                                     Spacer()
                                     Text("\(playlist.videos.count)")
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(TubeTheme.swissMuted)
                                 }
                             }
-                            .listRowBackground(TubeTheme.cinemaSurface)
+                            .listRowBackground(TubeTheme.swissCard)
                         }
                     }
                 }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(TubeTheme.oledBlack.ignoresSafeArea())
+            .background(TubeTheme.swissCanvas.ignoresSafeArea())
             .navigationTitle("Save to Playlist")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -295,6 +293,6 @@ struct SaveToPlaylistSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
     }
 }

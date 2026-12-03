@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Primary player container with spacious Liquid Glass controls, SponsorBlock toast, and Zen mode.
+/// Primary player container styled in Minimalist Swiss Light (warm off-white #F8F8F6, 1px hairlines, #E11D48 scarlet accent).
 struct MainPlayerView: View {
     @Bindable var viewModel: PlayerViewModel
     @Bindable var settings: UserSettings
@@ -9,11 +9,9 @@ struct MainPlayerView: View {
     @State private var showingPlaylists = false
     @State private var isToolbarCollapsed = false
 
-    private let crimson = TubeTheme.playCrimson
-
     var body: some View {
         ZStack(alignment: .top) {
-            TubeTheme.oledBlack.ignoresSafeArea()
+            TubeTheme.swissCanvas.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 if !isToolbarCollapsed {
@@ -23,6 +21,10 @@ struct MainPlayerView: View {
 
                 if viewModel.isLoading {
                     loadingBar
+                } else if !isToolbarCollapsed {
+                    Rectangle()
+                        .fill(TubeTheme.swissHairline)
+                        .frame(height: 1)
                 }
 
                 ZStack(alignment: .bottom) {
@@ -59,17 +61,11 @@ struct MainPlayerView: View {
     private var loadingBar: some View {
         GeometryReader { proxy in
             Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [crimson, Color(red: 1.0, green: 0.36, blue: 0.25)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .frame(width: max(0, proxy.size.width * viewModel.estimatedProgress), height: 2.5)
+                .fill(TubeTheme.playCrimson)
+                .frame(width: max(0, proxy.size.width * viewModel.estimatedProgress), height: 2)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: viewModel.estimatedProgress)
         }
-        .frame(height: 2.5)
+        .frame(height: 2)
     }
 
     private var topControlBar: some View {
@@ -86,13 +82,7 @@ struct MainPlayerView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(
-            LinearGradient(
-                colors: [TubeTheme.cinemaSurface.opacity(0.9), TubeTheme.oledBlack],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
+        .background(TubeTheme.swissCanvas)
     }
 
     private var navigationCluster: some View {
@@ -100,21 +90,21 @@ struct MainPlayerView: View {
             Button("Back", systemImage: "chevron.left", action: viewModel.goBack)
                 .labelStyle(.iconOnly)
                 .disabled(!viewModel.canGoBack)
-                .opacity(viewModel.canGoBack ? 1 : 0.32)
+                .opacity(viewModel.canGoBack ? 1 : 0.28)
 
             Button("Forward", systemImage: "chevron.right", action: viewModel.goForward)
                 .labelStyle(.iconOnly)
                 .disabled(!viewModel.canGoForward)
-                .opacity(viewModel.canGoForward ? 1 : 0.32)
+                .opacity(viewModel.canGoForward ? 1 : 0.28)
 
             Button("Home", systemImage: "house.fill", action: viewModel.goHome)
                 .labelStyle(.iconOnly)
         }
         .font(.system(size: 17, weight: .semibold))
-        .foregroundStyle(.white)
+        .foregroundStyle(TubeTheme.swissInk)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .modifier(TubeGlassCapsule(interactive: true))
+        .modifier(SwissPillModifier())
     }
 
     private var brandStatusPill: some View {
@@ -124,36 +114,26 @@ struct MainPlayerView: View {
                     .font(.caption.weight(.bold))
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(TubeTheme.swissInk)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(.indigo.opacity(0.18), in: Capsule())
-                    .overlay(Capsule().stroke(.indigo.opacity(0.4), lineWidth: 0.75))
+                    .modifier(SwissPillModifier())
             } else if viewModel.activeSegmentsCount > 0 && settings.sponsorBlockEnabled {
                 Label("\(viewModel.activeSegmentsCount)", systemImage: "shield.checkered")
                     .font(.caption.weight(.bold))
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(.green)
+                    .foregroundStyle(TubeTheme.playCrimson)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(.green.opacity(0.16), in: Capsule())
-                    .overlay(Capsule().stroke(.green.opacity(0.35), lineWidth: 0.75))
+                    .modifier(SwissPillModifier())
                     .accessibilityLabel("\(viewModel.activeSegmentsCount) SponsorBlock segments")
             } else {
                 Image(systemName: "play.fill")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        LinearGradient(
-                            colors: [crimson, Color(red: 0.68, green: 0.05, blue: 0.12)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    )
-                    .shadow(color: crimson.opacity(0.35), radius: 6, y: 2)
+                    .frame(width: 30, height: 30)
+                    .background(TubeTheme.playCrimson, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .accessibilityHidden(true)
             }
         }
@@ -177,10 +157,10 @@ struct MainPlayerView: View {
             .labelStyle(.iconOnly)
         }
         .font(.system(size: 17, weight: .semibold))
-        .foregroundStyle(.white)
+        .foregroundStyle(TubeTheme.swissInk)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .modifier(TubeGlassCapsule(interactive: true))
+        .modifier(SwissPillModifier())
     }
 
     private var quickActionsMenu: some View {
@@ -285,20 +265,25 @@ struct MainPlayerView: View {
             Label("Show Controls", systemImage: "chevron.down")
                 .labelStyle(.iconOnly)
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(TubeTheme.swissInk)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
-                .modifier(TubeGlassCapsule(interactive: true))
+                .modifier(SwissPillModifier())
         }
     }
 
     private func statusPill(text: String) -> some View {
-        Label(text, systemImage: "forward.fill")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .modifier(TubeGlassCapsule(interactive: false))
+        Label {
+            Text(text)
+                .foregroundStyle(TubeTheme.swissInk)
+        } icon: {
+            Image(systemName: "forward.fill")
+                .foregroundStyle(TubeTheme.playCrimson)
+        }
+        .font(.caption.weight(.semibold))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .modifier(SwissPillModifier())
     }
 
     private func formatTimer(_ seconds: Int) -> String {
@@ -308,25 +293,11 @@ struct MainPlayerView: View {
     }
 }
 
-/// Applies iOS 26+ Liquid Glass on supported systems with a crisp frosted dark fallback on iOS 17–25.
-private struct TubeGlassCapsule: ViewModifier {
-    let interactive: Bool
-
+private struct SwissPillModifier: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content
-                .glassEffect(
-                    interactive ? .regular.interactive() : .regular,
-                    in: .capsule
-                )
-        } else {
-            content
-                .background(TubeTheme.cinemaSurface.opacity(0.86), in: Capsule())
-                .overlay(
-                    Capsule()
-                        .stroke(TubeTheme.iceText.opacity(0.14), lineWidth: 0.75)
-                )
-                .shadow(color: TubeTheme.oledBlack.opacity(0.5), radius: 10, y: 4)
-        }
+        content
+            .background(TubeTheme.swissCard, in: Capsule())
+            .overlay(Capsule().stroke(TubeTheme.swissHairline, lineWidth: 1))
+            .shadow(color: TubeTheme.swissInk.opacity(0.06), radius: 6, y: 2)
     }
 }

@@ -9,7 +9,7 @@ struct TubePlusApp: App {
     var body: some Scene {
         WindowGroup {
             MainPlayerView(viewModel: viewModel, settings: settings)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(.light)
                 .onAppear {
                     AudioSessionManager.configure(backgroundEnabled: settings.backgroundPlayEnabled)
                 }
