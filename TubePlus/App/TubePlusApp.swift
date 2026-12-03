@@ -17,8 +17,12 @@ struct TubePlusApp: App {
                     AudioSessionManager.configure(backgroundEnabled: newValue)
                 }
                 .onChange(of: scenePhase) { oldPhase, newPhase in
-                    if newPhase == .background && oldPhase != .background {
+                    if newPhase == .inactive && oldPhase == .active {
+                        viewModel.prepareForBackground(settings: settings)
+                    } else if newPhase == .background && oldPhase != .background {
                         viewModel.handleBackgroundTransition(settings: settings)
+                    } else if newPhase == .active && oldPhase != .active {
+                        viewModel.handleForegroundTransition()
                     }
                 }
                 .onOpenURL { url in

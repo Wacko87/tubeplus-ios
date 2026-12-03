@@ -84,12 +84,24 @@ enum AudioSessionManager {
         }
     }
 
-    static func updateNowPlaying(title: String) {
+    static func updateNowPlaying(
+        title: String,
+        duration: Double? = nil,
+        elapsedTime: Double? = nil,
+        isPlaying: Bool = true
+    ) {
         guard !title.isEmpty else { return }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+        var info: [String: Any] = [
             MPMediaItemPropertyTitle: title,
             MPMediaItemPropertyArtist: "TubePlus",
-            MPNowPlayingInfoPropertyPlaybackRate: 1.0
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
         ]
+        if let duration, duration.isFinite, duration > 0 {
+            info[MPMediaItemPropertyPlaybackDuration] = duration
+        }
+        if let elapsedTime, elapsedTime.isFinite, elapsedTime >= 0 {
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = elapsedTime
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 }

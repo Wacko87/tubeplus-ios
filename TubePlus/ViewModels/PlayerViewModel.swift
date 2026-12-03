@@ -266,10 +266,21 @@ final class PlayerViewModel {
         webView?.evaluateJavaScript("window.__tubePlusEnterPiP && window.__tubePlusEnterPiP();")
     }
 
+    func prepareForBackground(settings: UserSettings) {
+        guard settings.backgroundPlayEnabled else { return }
+        AudioSessionManager.configure(backgroundEnabled: true)
+        webView?.evaluateJavaScript("document.__tubePlusBgTransition = true;")
+        syncNowPlayingFromWebView()
+    }
+
+    func handleForegroundTransition() {
+        webView?.evaluateJavaScript("document.__tubePlusBgTransition = false;")
+    }
+
     func handleBackgroundTransition(settings: UserSettings) {
         guard settings.backgroundPlayEnabled else { return }
         AudioSessionManager.configure(backgroundEnabled: true)
-        AudioSessionManager.updateNowPlaying(title: pageTitle)
+        syncNowPlayingFromWebView()
 
         guard let webView else { return }
         Task {
@@ -282,14 +293,50 @@ final class PlayerViewModel {
                     togglePiP()
                 }
             } else {
-                for delayMs in [80, 250, 600] {
+                for delayMs in [80, 250, 600, 1200] {
                     try? await Task.sleep(for: .milliseconds(delayMs))
                     _ = try? await webView.evaluateJavaScript(
                         "window.__tubePlusRebindBackgroundAudio && window.__tubePlusRebindBackgroundAudio();"
                     )
                 }
+                syncNowPlayingFromWebView()
             }
-            _ = try? await webView.evaluateJavaScript("document.__tubePlusBgTransition = false;")
+        }
+    }
+
+    func syncNowPlayingFromWebView() {
+        let fallbackTitle = pageTitle
+        guard let webView else {
+            AudioSessionManager.updateNowPlaying(title: fallbackTitle)
+            return
+        }
+        let js = """
+        (function() {
+            const v = document.querySelector('video');
+            if (!v) return null;
+            return {
+                duration: isFinite(v.duration) ? v.duration : 0,
+                currentTime: isFinite(v.currentTime) ? v.currentTime : 0,
+                playing: !v.paused && !v.ended
+            };
+        })();
+        """
+        webView.evaluateJavaScript(js) { result, _ in
+            Task { @MainActor in
+                if let dict = result as? [String: Any] {
+                    let duration = dict["duration"] as? Double
+                    let currentTime = dict["currentTime"] as? Double
+                    let isPlaying = (dict["playing"] as? Bool) ?? true
+                    AudioSessionManager.updateNowPlaying(
+                        title: fallbackTitle,
+                        duration: duration,
+                        elapsedTime: currentTime,
+                        isPlaying: isPlaying
+                    )
+                } else {
+                    AudioSessionManager.updateNowPlaying(title: fallbackTitle)
+                }
+            }
         }
     }
 
