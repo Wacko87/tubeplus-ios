@@ -399,21 +399,26 @@ final class PlayerViewModel {
                 "category": seg.category.displayName
             ]
         }
+        guard let jsonData = try? JSONSerialization.data(withJSONObject: payload),
+              let jsonString = String(data: jsonData, encoding: .utf8) else {
+            return
+        }
+        let js = """
+        (function() {
+            const segs = \(jsonString);
+            window.__tubePlusPendingSegments = segs;
+            if (window.__tubePlusSetSegments) {
+                window.__tubePlusSetSegments(segs);
+                return true;
+            }
+            return false;
+        })();
+        """
         Task {
-            let result = try? await webView.callAsyncJavaScript(
-                "if (window.__tubePlusSetSegments) { window.__tubePlusSetSegments(segments); return true; } return false;",
-                arguments: ["segments": payload],
-                in: nil,
-                contentWorld: .page
-            )
+            let result = try? await webView.evaluateJavaScript(js)
             if (result as? Bool) != true, !segments.isEmpty {
                 try? await Task.sleep(for: .milliseconds(450))
-                _ = try? await webView.callAsyncJavaScript(
-                    "window.__tubePlusSetSegments && window.__tubePlusSetSegments(segments);",
-                    arguments: ["segments": payload],
-                    in: nil,
-                    contentWorld: .page
-                )
+                _ = try? await webView.evaluateJavaScript(js)
             }
         }
     }

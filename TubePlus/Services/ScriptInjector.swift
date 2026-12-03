@@ -449,25 +449,33 @@ enum ScriptInjector {
         if (window.__tubePlusSponsorBlockLoaded) return;
         window.__tubePlusSponsorBlockLoaded = true;
 
-        window.__tubePlusSegments = [];
-        let lastSkippedUUID = '';
+        window.__tubePlusSegments = Array.isArray(window.__tubePlusPendingSegments)
+            ? window.__tubePlusPendingSegments
+            : [];
+        let lastSkipTimestamp = {};
 
         window.__tubePlusSetSegments = function(segments) {
             window.__tubePlusSegments = Array.isArray(segments) ? segments : [];
-            lastSkippedUUID = '';
+            window.__tubePlusPendingSegments = window.__tubePlusSegments;
+            lastSkipTimestamp = {};
+            checkSponsorSegments();
         };
 
-        document.addEventListener('timeupdate', function(e) {
-            const video = e.target;
-            if (!video || video.tagName !== 'VIDEO') return;
+        function checkSponsorSegments(targetVideo) {
+            const video = targetVideo || document.querySelector('video');
+            if (!video || video.readyState < 1) return;
 
             const segments = window.__tubePlusSegments;
             if (!segments || segments.length === 0) return;
 
             const t = video.currentTime;
+            const now = Date.now();
             for (const seg of segments) {
-                if (t >= seg.start && t < seg.end - 0.35 && lastSkippedUUID !== seg.uuid) {
-                    lastSkippedUUID = seg.uuid;
+                if (t >= seg.start && t < seg.end - 0.35) {
+                    const lastAt = lastSkipTimestamp[seg.uuid] || 0;
+                    if (now - lastAt < 2000) continue;
+
+                    lastSkipTimestamp[seg.uuid] = now;
                     const targetTime = isFinite(video.duration)
                         ? Math.min(seg.end, Math.max(0, video.duration - 0.1))
                         : seg.end;
@@ -481,7 +489,20 @@ enum ScriptInjector {
                     break;
                 }
             }
+        }
+
+        document.addEventListener('timeupdate', function(e) {
+            if (e.target && e.target.tagName === 'VIDEO') {
+                checkSponsorSegments(e.target);
+            }
         }, true);
+
+        setInterval(function() {
+            const video = document.querySelector('video');
+            if (video && !video.paused) {
+                checkSponsorSegments(video);
+            }
+        }, 400);
     })();
     """
 }
