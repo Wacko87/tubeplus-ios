@@ -268,18 +268,19 @@ final class PlayerViewModel {
 
     func prepareForBackground(settings: UserSettings) {
         guard settings.backgroundPlayEnabled else { return }
-        AudioSessionManager.configure(backgroundEnabled: true)
+        AudioSessionManager.startBackgroundKeepAlive()
         webView?.evaluateJavaScript("document.__tubePlusBgTransition = true;")
         syncNowPlayingFromWebView()
     }
 
     func handleForegroundTransition() {
+        AudioSessionManager.stopBackgroundKeepAlive()
         webView?.evaluateJavaScript("document.__tubePlusBgTransition = false;")
     }
 
     func handleBackgroundTransition(settings: UserSettings) {
         guard settings.backgroundPlayEnabled else { return }
-        AudioSessionManager.configure(backgroundEnabled: true)
+        AudioSessionManager.startBackgroundKeepAlive()
         syncNowPlayingFromWebView()
 
         guard let webView else { return }

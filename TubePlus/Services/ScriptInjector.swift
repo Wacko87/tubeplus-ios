@@ -235,8 +235,9 @@ enum ScriptInjector {
         window.__tubePlusRebindBackgroundAudio = function() {
             const video = document.querySelector('video');
             if (!video || !window.__tubePlusWasPlayingBeforeBg) return;
-            if (!video.__tubePlusMutedAd && video.muted) {
-                video.muted = false;
+            if (!video.__tubePlusMutedAd) {
+                if (video.muted) video.muted = false;
+                if (video.volume === 0) video.volume = 1;
             }
             if (video.paused) {
                 video.play().catch(function() {});
