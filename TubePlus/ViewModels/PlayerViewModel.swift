@@ -100,6 +100,18 @@ final class PlayerViewModel {
         } else {
             injectSegments([])
         }
+
+        if videoID != nil {
+            syncNowPlayingFromWebView()
+        }
+    }
+
+    func handleTitleChange(_ title: String) {
+        guard !title.isEmpty, title != pageTitle else { return }
+        pageTitle = title
+        if currentVideoID != nil {
+            syncNowPlayingFromWebView()
+        }
     }
 
     func handleBridgeMessage(_ message: BridgeMessage, settings: UserSettings) {

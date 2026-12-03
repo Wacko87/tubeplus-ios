@@ -7,7 +7,7 @@ enum YouTubeURLParser: Sendable {
         string: "https://accounts.google.com/ServiceLogin?service=youtube&continue=https://m.youtube.com"
     )!
     static let safariMobileUserAgent =
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1"
 
     /// Exact or subdomain match (prevents substring spoofs like `evil-youtube.com`).
     static func isDomain(_ host: String, matching base: String) -> Bool {

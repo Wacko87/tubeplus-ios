@@ -22,6 +22,7 @@
 		94279DC5246992FC72338F6E /* ScriptInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC1D59F8FAA23A7F0646413 /* ScriptInjector.swift */; };
 		B4787043B3A7241405812DE0 /* TubeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EA9234811D54934077A5FDB /* TubeTheme.swift */; };
 		BFE48AF563A0B54E45359333 /* YouTubeWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFBE89558BBA237D4744766D /* YouTubeWebView.swift */; };
+		D014C0B407B03FA93ABCAA7E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1BD8F6D0D5256A3B68B10797 /* PrivacyInfo.xcprivacy */; };
 		EB78EB4E626E6E11EF04F065 /* SponsorSegment.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA0A9DD25B970665688D3CB /* SponsorSegment.swift */; };
 		EE0B3C0D7A1C32252ECE5192 /* UserSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACFEEE50D50C689D35B9FE5 /* UserSettings.swift */; };
 		F8212333C189BECF32BF7C89 /* PlayerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEEA0267B881AF907A4A9486 /* PlayerViewModel.swift */; };
@@ -39,6 +40,7 @@
 
 /* Begin PBXFileReference section */
 		175711F14012F68E0C664C8F /* AudioSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionManager.swift; sourceTree = "<group>"; };
+		1BD8F6D0D5256A3B68B10797 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3EA9234811D54934077A5FDB /* TubeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TubeTheme.swift; sourceTree = "<group>"; };
 		50AF9145CB8C878B0D98B371 /* PlaylistStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistStore.swift; sourceTree = "<group>"; };
 		7B566601CB57D3B59A1D9DB2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -110,6 +112,7 @@
 		8296F35835C38BFAC5B6A05A /* App */ = {
 			isa = PBXGroup;
 			children = (
+				1BD8F6D0D5256A3B68B10797 /* PrivacyInfo.xcprivacy */,
 				D12209AC05FB9B48C9A03828 /* TubePlusApp.swift */,
 			);
 			path = App;
@@ -235,6 +238,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				35B4A68CE9B3D0B736549C57 /* Assets.xcassets in Resources */,
+				D014C0B407B03FA93ABCAA7E /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -62,9 +62,12 @@ struct YouTubeWebView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.settings = settings
+        context.coordinator.syncScriptsIfNeeded(on: webView, settings: settings)
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        webView.navigationDelegate = nil
+        webView.uiDelegate = nil
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: ScriptInjector.bridgeHandlerName
         )
@@ -78,10 +81,47 @@ struct YouTubeWebView: UIViewRepresentable {
         private var observations: [NSKeyValueObservation] = []
         private var hasCheckedInitialAuth = false
         private var wasInAuthFlow = false
+        private var lastScriptSignature: String
 
         init(viewModel: PlayerViewModel, settings: UserSettings) {
             self.viewModel = viewModel
             self.settings = settings
+            self.lastScriptSignature = Self.scriptSignature(for: settings)
+        }
+
+        private static func scriptSignature(for settings: UserSettings) -> String {
+            [
+                settings.adBlockEnabled,
+                settings.backgroundPlayEnabled,
+                settings.sponsorBlockEnabled,
+                settings.hideCommentsEnabled,
+                settings.hideOpenAppBannerEnabled
+            ]
+            .map { $0 ? "1" : "0" }
+            .joined()
+        }
+
+        func syncScriptsIfNeeded(on webView: WKWebView, settings: UserSettings) {
+            let signature = Self.scriptSignature(for: settings)
+            guard signature != lastScriptSignature else { return }
+            lastScriptSignature = signature
+
+            let controller = webView.configuration.userContentController
+            controller.removeAllUserScripts()
+            for script in ScriptInjector.buildUserScripts(settings: settings) {
+                controller.addUserScript(script)
+            }
+            controller.removeAllContentRuleLists()
+            if settings.adBlockEnabled {
+                Task { @MainActor in
+                    if let ruleList = await AdBlockRules.compileRuleList() {
+                        controller.add(ruleList)
+                    }
+                    webView.reload()
+                }
+            } else {
+                webView.reload()
+            }
         }
 
         func attachObservers(to webView: WKWebView) {
@@ -121,7 +161,7 @@ struct YouTubeWebView: UIViewRepresentable {
                 webView.observe(\.title, options: [.new]) { [weak self] view, _ in
                     Task { @MainActor in
                         if let title = view.title, !title.isEmpty {
-                            self?.viewModel.pageTitle = title
+                            self?.viewModel.handleTitleChange(title)
                         }
                     }
                 },
@@ -173,8 +213,7 @@ struct YouTubeWebView: UIViewRepresentable {
                     return
                 }
                 if !isMainFrame {
-                    let scheme = url.scheme?.lowercased() ?? ""
-                    decisionHandler(scheme == "https" || url.absoluteString == "about:blank" ? .allow : .cancel)
+                    decisionHandler(YouTubeURLParser.isAllowedWebViewNavigation(url) ? .allow : .cancel)
                     return
                 }
                 if !YouTubeURLParser.isAllowedWebViewNavigation(url) {

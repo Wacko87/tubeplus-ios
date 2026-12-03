@@ -16,6 +16,7 @@ struct RemoteCommandHandlers: Sendable {
 @MainActor
 enum AudioSessionManager {
     private static var commandsConfigured = false
+    private static var notificationsConfigured = false
     private static var handlers: RemoteCommandHandlers?
     private static var keepAlivePlayer: AVAudioPlayer?
 
@@ -112,6 +113,55 @@ enum AudioSessionManager {
         center.nextTrackCommand.addTarget { _ in
             Task { @MainActor in handlers?.onNextTrack() }
             return .success
+        }
+
+        configureAudioNotifications()
+    }
+
+    private static func configureAudioNotifications() {
+        guard !notificationsConfigured else { return }
+        notificationsConfigured = true
+
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { notification in
+            let typeValue = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let optionsValue = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
+            Task { @MainActor in
+                guard let typeValue,
+                      let type = AVAudioSession.InterruptionType(rawValue: typeValue) else { return }
+                switch type {
+                case .began:
+                    keepAlivePlayer?.pause()
+                case .ended:
+                    let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue ?? 0)
+                    if options.contains(.shouldResume) {
+                        try? AVAudioSession.sharedInstance().setActive(true)
+                        if keepAlivePlayer != nil {
+                            keepAlivePlayer?.play()
+                        }
+                        handlers?.onPlay()
+                    }
+                @unknown default:
+                    break
+                }
+            }
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { notification in
+            let reasonValue = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            Task { @MainActor in
+                guard let reasonValue,
+                      let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue),
+                      reason == .oldDeviceUnavailable else { return }
+                handlers?.onPause()
+            }
         }
     }
 

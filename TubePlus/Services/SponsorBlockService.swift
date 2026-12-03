@@ -9,8 +9,7 @@ actor SponsorBlockService {
     private let maxCacheEntries = 100
     private let endpoints: [URL] = [
         URL(string: "https://api.sponsor.ajay.app/api/skipSegments")!,
-        URL(string: "https://sponsorblock.inf.re/api/skipSegments")!,
-        URL(string: "https://sponsor.ajay.app/api/skipSegments")!
+        URL(string: "https://sponsorblock.inf.re/api/skipSegments")!
     ]
 
     init(session: URLSession = .shared) {
@@ -84,7 +83,7 @@ actor SponsorBlockService {
             }
 
             var request = URLRequest(url: requestURL)
-            request.timeoutInterval = 5
+            request.timeoutInterval = 3.5
             request.setValue("TubePlus/1.0", forHTTPHeaderField: "User-Agent")
 
             do {
