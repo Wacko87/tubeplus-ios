@@ -63,6 +63,7 @@ final class PlayerViewModel {
     weak var webView: WKWebView?
 
     private let sponsorBlockService = SponsorBlockService()
+    private var currentSegments: [SponsorSegment] = []
     private var bannerDismissTask: Task<Void, Never>?
     private var segmentFetchTask: Task<Void, Never>?
     private var sleepTimerTask: Task<Void, Never>?
@@ -374,12 +375,21 @@ final class PlayerViewModel {
                 categories: categories
             )
             guard !Task.isCancelled, self.currentVideoID == videoID else { return }
+            self.currentSegments = segments
             self.activeSegmentsCount = segments.count
             self.injectSegments(segments)
         }
     }
 
+    func reinjectCurrentSegmentsIfNeeded() {
+        guard !currentSegments.isEmpty else { return }
+        injectSegments(currentSegments)
+    }
+
     private func injectSegments(_ segments: [SponsorSegment]) {
+        if segments.isEmpty {
+            currentSegments = []
+        }
         guard let webView else { return }
         let payload: [[String: Any]] = segments.map { seg in
             [
@@ -390,12 +400,21 @@ final class PlayerViewModel {
             ]
         }
         Task {
-            _ = try? await webView.callAsyncJavaScript(
-                "window.__tubePlusSetSegments && window.__tubePlusSetSegments(segments);",
+            let result = try? await webView.callAsyncJavaScript(
+                "if (window.__tubePlusSetSegments) { window.__tubePlusSetSegments(segments); return true; } return false;",
                 arguments: ["segments": payload],
                 in: nil,
                 contentWorld: .page
             )
+            if (result as? Bool) != true, !segments.isEmpty {
+                try? await Task.sleep(for: .milliseconds(450))
+                _ = try? await webView.callAsyncJavaScript(
+                    "window.__tubePlusSetSegments && window.__tubePlusSetSegments(segments);",
+                    arguments: ["segments": payload],
+                    in: nil,
+                    contentWorld: .page
+                )
+            }
         }
     }
 

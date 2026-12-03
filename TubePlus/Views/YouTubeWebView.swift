@@ -132,6 +132,7 @@ struct YouTubeWebView: UIViewRepresentable {
                         self.viewModel.isLoading = view.isLoading
                         if !view.isLoading {
                             view.scrollView.refreshControl?.endRefreshing()
+                            self.viewModel.reinjectCurrentSegmentsIfNeeded()
                             let isAuth = view.url.map(YouTubeURLParser.isAuthURL) ?? false
                             if isAuth {
                                 self.wasInAuthFlow = true

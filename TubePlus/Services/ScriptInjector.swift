@@ -455,39 +455,33 @@ enum ScriptInjector {
         window.__tubePlusSetSegments = function(segments) {
             window.__tubePlusSegments = Array.isArray(segments) ? segments : [];
             lastSkippedUUID = '';
-            attachTimeUpdate();
         };
 
-        function attachTimeUpdate() {
-            const video = document.querySelector('video');
-            if (!video || video.__tubePlusSBAttached) return;
-            video.__tubePlusSBAttached = true;
+        document.addEventListener('timeupdate', function(e) {
+            const video = e.target;
+            if (!video || video.tagName !== 'VIDEO') return;
 
-            video.addEventListener('timeupdate', function() {
-                const segments = window.__tubePlusSegments;
-                if (!segments || segments.length === 0) return;
+            const segments = window.__tubePlusSegments;
+            if (!segments || segments.length === 0) return;
 
-                const t = video.currentTime;
-                for (const seg of segments) {
-                    if (t >= seg.start && t < seg.end - 0.35 && lastSkippedUUID !== seg.uuid) {
-                        lastSkippedUUID = seg.uuid;
-                        video.currentTime = seg.end;
-                        if (window.webkit?.messageHandlers?.\(bridgeHandlerName)) {
-                            window.webkit.messageHandlers.\(bridgeHandlerName).postMessage({
-                                type: 'sponsorSkipped',
-                                payload: { category: seg.category, duration: Math.round(seg.end - seg.start) }
-                            });
-                        }
-                        break;
+            const t = video.currentTime;
+            for (const seg of segments) {
+                if (t >= seg.start && t < seg.end - 0.35 && lastSkippedUUID !== seg.uuid) {
+                    lastSkippedUUID = seg.uuid;
+                    const targetTime = isFinite(video.duration)
+                        ? Math.min(seg.end, Math.max(0, video.duration - 0.1))
+                        : seg.end;
+                    video.currentTime = targetTime;
+                    if (window.webkit?.messageHandlers?.\(bridgeHandlerName)) {
+                        window.webkit.messageHandlers.\(bridgeHandlerName).postMessage({
+                            type: 'sponsorSkipped',
+                            payload: { category: seg.category, duration: Math.round(seg.end - seg.start) }
+                        });
                     }
+                    break;
                 }
-            });
-        }
-
-        document.addEventListener('play', attachTimeUpdate, true);
-        window.addEventListener('yt-navigate-finish', attachTimeUpdate);
-        window.addEventListener('DOMContentLoaded', attachTimeUpdate, { once: true });
-        attachTimeUpdate();
+            }
+        }, true);
     })();
     """
 }
