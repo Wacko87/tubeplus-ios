@@ -6,6 +6,8 @@ struct MainPlayerView: View {
     @Bindable var settings: UserSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingSettings = false
+    @State private var showingPlaylists = false
+    @State private var showingSaveToPlaylist = false
     @State private var isToolbarCollapsed = false
 
     var body: some View {
@@ -44,6 +46,12 @@ struct MainPlayerView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: viewModel.statusBannerText)
         .sheet(isPresented: $showingSettings) {
             SettingsView(settings: settings, viewModel: viewModel)
+        }
+        .sheet(isPresented: $showingPlaylists) {
+            PlaylistsView(viewModel: viewModel)
+        }
+        .sheet(isPresented: $showingSaveToPlaylist) {
+            SaveToPlaylistSheet(viewModel: viewModel)
         }
     }
 
@@ -206,6 +214,22 @@ struct MainPlayerView: View {
 
     private var quickActionsMenu: some View {
         Menu {
+            Button {
+                showingPlaylists = true
+            } label: {
+                Label("Local Playlists", systemImage: "music.note.list")
+            }
+
+            if viewModel.currentVideoID != nil {
+                Button {
+                    showingSaveToPlaylist = true
+                } label: {
+                    Label("Save Video to Playlist", systemImage: "plus.circle")
+                }
+            }
+
+            Divider()
+
             Button {
                 viewModel.openClipboardLink()
             } label: {

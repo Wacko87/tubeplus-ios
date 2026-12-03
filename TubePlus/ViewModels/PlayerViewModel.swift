@@ -52,8 +52,10 @@ final class PlayerViewModel {
     var isLoopEnabled: Bool = false
     var playbackSpeed: Double = 1.0
     var sleepTimerRemainingSeconds: Int?
+    var activePlaylistQueue: [SavedVideo] = []
     var statusBannerText: String?
 
+    let playlistStore = PlaylistStore()
     weak var webView: WKWebView?
 
     private let sponsorBlockService = SponsorBlockService()
@@ -162,7 +164,34 @@ final class PlayerViewModel {
     }
 
     func nextTrack() {
+        if !activePlaylistQueue.isEmpty,
+           let currentID = currentVideoID,
+           let idx = activePlaylistQueue.firstIndex(where: { $0.id == currentID }) {
+            let nextIndex = idx + 1
+            if nextIndex < activePlaylistQueue.count,
+               let nextURL = activePlaylistQueue[nextIndex].watchURL {
+                webView?.load(URLRequest(url: nextURL))
+                showStatusBanner("Next: \(activePlaylistQueue[nextIndex].title)")
+                return
+            }
+        }
         webView?.evaluateJavaScript("window.__tubePlusNextTrack && window.__tubePlusNextTrack();")
+    }
+
+    func playVideo(_ video: SavedVideo, in playlist: LocalPlaylist? = nil) {
+        activePlaylistQueue = playlist?.videos ?? []
+        guard let url = video.watchURL else { return }
+        webView?.load(URLRequest(url: url))
+    }
+
+    func saveCurrentVideo(to playlistID: UUID) {
+        guard let videoID = currentVideoID else {
+            showStatusBanner("Open a video first")
+            return
+        }
+        let video = SavedVideo(id: videoID, title: pageTitle)
+        playlistStore.addVideo(video, to: playlistID)
+        showStatusBanner("Saved to playlist")
     }
 
     func controlPlayback(_ action: String) {

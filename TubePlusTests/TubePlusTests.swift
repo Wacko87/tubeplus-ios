@@ -204,3 +204,32 @@ struct PlayerViewModelControlsTests {
         #expect(vm.sleepTimerRemainingSeconds == nil)
     }
 }
+
+@Suite("Local Playlist Store Tests")
+@MainActor
+struct PlaylistStoreTests {
+    @Test("Creates, persists, deduplicates, and deletes local playlists and videos")
+    func playlistLifecycle() throws {
+        let tempFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tubeplus_playlists_\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: tempFile) }
+
+        let store = PlaylistStore(storageURL: tempFile)
+        let created = try #require(store.createPlaylist(name: "Música Chill"))
+        let video = SavedVideo(id: "dQw4w9WgXcQ", title: "Never Gonna Give You Up - YouTube")
+        #expect(video.title == "Never Gonna Give You Up")
+
+        store.addVideo(video, to: created.id)
+        store.addVideo(video, to: created.id) // duplicate ignored
+
+        let reloaded = PlaylistStore(storageURL: tempFile)
+        #expect(reloaded.playlists.count == 1)
+        #expect(reloaded.playlists[0].videos.count == 1)
+
+        reloaded.removeVideo(videoID: video.id, from: created.id)
+        #expect(reloaded.playlists[0].videos.isEmpty)
+
+        reloaded.deletePlaylist(id: created.id)
+        #expect(reloaded.playlists.isEmpty)
+    }
+}
