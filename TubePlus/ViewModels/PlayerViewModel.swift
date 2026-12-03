@@ -6,6 +6,7 @@ enum BridgeMessage: Sendable, Equatable {
     case urlChanged(URL)
     case sponsorSkipped(category: String, duration: Int)
     case adBlocked
+    case openSaveToPlaylist
 
     init?(rawBody: Any) {
         guard let body = rawBody as? [String: Any],
@@ -27,6 +28,8 @@ enum BridgeMessage: Sendable, Equatable {
             self = .sponsorSkipped(category: category, duration: duration)
         case "adBlocked":
             self = .adBlocked
+        case "openSaveToPlaylist":
+            self = .openSaveToPlaylist
         default:
             return nil
         }
@@ -53,6 +56,7 @@ final class PlayerViewModel {
     var playbackSpeed: Double = 1.0
     var sleepTimerRemainingSeconds: Int?
     var activePlaylistQueue: [SavedVideo] = []
+    var showingSaveToPlaylist: Bool = false
     var statusBannerText: String?
 
     let playlistStore = PlaylistStore()
@@ -107,6 +111,12 @@ final class PlayerViewModel {
             showStatusBanner("Skipped \(category) (\(duration)s)")
         case .adBlocked:
             blockedAdsCount += 1
+        case .openSaveToPlaylist:
+            if currentVideoID != nil {
+                showingSaveToPlaylist = true
+            } else {
+                showStatusBanner("Open a video first")
+            }
         }
     }
 
@@ -232,6 +242,7 @@ final class PlayerViewModel {
         isSignedIn = cookies.contains { cookie in
             isGoogleOrYouTubeCookie(cookie) && sessionCookieNames.contains(cookie.name) && !cookie.value.isEmpty
         }
+        _ = try? await webView?.evaluateJavaScript("window.__tubePlusIsSignedIn = \(isSignedIn);")
     }
 
     func signOutGoogle() async {

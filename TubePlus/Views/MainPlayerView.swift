@@ -7,7 +7,6 @@ struct MainPlayerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingSettings = false
     @State private var showingPlaylists = false
-    @State private var showingSaveToPlaylist = false
     @State private var isToolbarCollapsed = false
 
     var body: some View {
@@ -50,7 +49,7 @@ struct MainPlayerView: View {
         .sheet(isPresented: $showingPlaylists) {
             PlaylistsView(viewModel: viewModel)
         }
-        .sheet(isPresented: $showingSaveToPlaylist) {
+        .sheet(isPresented: $viewModel.showingSaveToPlaylist) {
             SaveToPlaylistSheet(viewModel: viewModel)
         }
     }
@@ -222,7 +221,7 @@ struct MainPlayerView: View {
 
             if viewModel.currentVideoID != nil {
                 Button {
-                    showingSaveToPlaylist = true
+                    viewModel.showingSaveToPlaylist = true
                 } label: {
                     Label("Save Video to Playlist", systemImage: "plus.circle")
                 }

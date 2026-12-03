@@ -181,6 +181,19 @@ enum ScriptInjector {
             return res;
         };
 
+        window.__tubePlusIsSignedIn = false;
+        document.addEventListener('click', function(event) {
+            if (window.__tubePlusIsSignedIn) return;
+            const target = event.target && event.target.closest ? event.target.closest('button, a, ytm-button-renderer') : null;
+            if (!target) return;
+            const label = (target.getAttribute('aria-label') || target.textContent || '').toLowerCase().trim();
+            if (label === 'guardar' || label === 'save' || label.includes('guardar en una lista') || label.includes('save to playlist') || label.includes('añadir a lista')) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                postMessage('openSaveToPlaylist', {});
+            }
+        }, true);
+
         window.addEventListener('popstate', notifyURLChange);
         window.addEventListener('yt-navigate-finish', notifyURLChange);
         window.addEventListener('DOMContentLoaded', notifyURLChange, { once: true });
