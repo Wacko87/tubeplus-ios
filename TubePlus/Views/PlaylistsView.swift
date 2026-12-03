@@ -1,13 +1,16 @@
 import SwiftUI
 
-/// Displays local, offline-persisted playlists with creation, deletion, and direct playback.
+/// Cinema-grid local playlist library using pure OLED black, midnight obsidian cards, and type-safe navigation.
 struct PlaylistsView: View {
     @Bindable var viewModel: PlayerViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showingNewPlaylistAlert = false
     @State private var newPlaylistName = ""
 
-    private let crimson = Color(red: 0.95, green: 0.14, blue: 0.18)
+    private let columns = [
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14)
+    ]
 
     var body: some View {
         NavigationStack {
@@ -16,58 +19,44 @@ struct PlaylistsView: View {
                     ContentUnavailableView {
                         Label("No Local Playlists", systemImage: "music.note.list")
                     } description: {
-                        Text("Create playlists without signing in to Google. Save videos from the player menu anytime.")
+                        Text("Create offline playlists without signing in to Google.")
                     } actions: {
                         Button("Create Playlist") {
                             newPlaylistName = ""
                             showingNewPlaylistAlert = true
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(crimson)
+                        .tint(TubeTheme.playCrimson)
                     }
                 } else {
-                    List {
-                        ForEach(viewModel.playlistStore.playlists) { playlist in
-                            NavigationLink {
-                                PlaylistDetailView(
-                                    playlistID: playlist.id,
-                                    viewModel: viewModel,
-                                    dismissParent: { dismiss() }
-                                )
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "music.note.list")
-                                        .font(.system(size: 16, weight: .semibold))
-                                        .foregroundStyle(.white)
-                                        .frame(width: 40, height: 40)
-                                        .background(crimson.gradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(playlist.name)
-                                            .font(.subheadline.weight(.semibold))
-                                        Text("\(playlist.videos.count) videos")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                    ScrollView {
+                        LazyVGrid(columns: columns, spacing: 16) {
+                            ForEach(viewModel.playlistStore.playlists) { playlist in
+                                NavigationLink(value: playlist.id) {
+                                    PlaylistCinemaCard(playlist: playlist)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button("Delete Playlist", role: .destructive) {
+                                        viewModel.playlistStore.deletePlaylist(id: playlist.id)
                                     }
                                 }
-                                .padding(.vertical, 2)
-                            }
-                            .listRowBackground(Color(white: 0.11))
-                        }
-                        .onDelete { indexSet in
-                            for index in indexSet {
-                                let id = viewModel.playlistStore.playlists[index].id
-                                viewModel.playlistStore.deletePlaylist(id: id)
                             }
                         }
+                        .padding(16)
                     }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
                 }
             }
-            .background(Color(white: 0.05).ignoresSafeArea())
+            .background(TubeTheme.oledBlack.ignoresSafeArea())
             .navigationTitle("Local Playlists")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: UUID.self) { playlistID in
+                PlaylistDetailView(
+                    playlistID: playlistID,
+                    viewModel: viewModel,
+                    dismissParent: { dismiss() }
+                )
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Done") { dismiss() }
@@ -91,6 +80,71 @@ struct PlaylistsView: View {
     }
 }
 
+private struct PlaylistCinemaCard: View {
+    let playlist: LocalPlaylist
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ZStack(alignment: .bottomTrailing) {
+                if let coverURL = playlist.videos.first?.thumbnailURL {
+                    AsyncImage(url: coverURL) { phase in
+                        switch phase {
+                        case let .success(image):
+                            image.resizable().scaledToFill()
+                        default:
+                            placeholderCover
+                        }
+                    }
+                } else {
+                    placeholderCover
+                }
+
+                Text("\(playlist.videos.count)")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(TubeTheme.iceText)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(TubeTheme.oledBlack.opacity(0.75), in: Capsule())
+                    .padding(8)
+            }
+            .frame(height: 102)
+            .frame(maxWidth: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(playlist.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(TubeTheme.iceText)
+                    .lineLimit(1)
+                Text(playlist.videos.count == 1 ? "1 video" : "\(playlist.videos.count) videos")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 4)
+            .padding(.bottom, 4)
+        }
+        .padding(8)
+        .background(TubeTheme.cinemaSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(TubeTheme.iceText.opacity(0.08), lineWidth: 0.75)
+        )
+    }
+
+    private var placeholderCover: some View {
+        LinearGradient(
+            colors: [TubeTheme.midnightAccent, TubeTheme.cinemaSurface],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .overlay(
+            Image(systemName: "play.fill")
+                .font(.title2)
+                .foregroundStyle(TubeTheme.playCrimson.opacity(0.85))
+        )
+    }
+}
+
 private struct PlaylistDetailView: View {
     let playlistID: UUID
     @Bindable var viewModel: PlayerViewModel
@@ -104,45 +158,66 @@ private struct PlaylistDetailView: View {
         Group {
             if let playlist, !playlist.videos.isEmpty {
                 List {
-                    ForEach(playlist.videos) { video in
+                    Section {
                         Button {
-                            viewModel.playVideo(video, in: playlist)
-                            dismissParent()
+                            if let first = playlist.videos.first {
+                                viewModel.playVideo(first, in: playlist)
+                                dismissParent()
+                            }
                         } label: {
-                            HStack(spacing: 12) {
-                                AsyncImage(url: video.thumbnailURL) { phase in
-                                    switch phase {
-                                    case let .success(image):
-                                        image.resizable().scaledToFill()
-                                    default:
-                                        Color(white: 0.18)
-                                            .overlay(
-                                                Image(systemName: "play.rectangle.fill")
-                                                    .foregroundStyle(.secondary)
-                                            )
+                            HStack {
+                                Spacer()
+                                Label("Play All (\(playlist.videos.count))", systemImage: "play.fill")
+                                    .font(.subheadline.weight(.bold))
+                                Spacer()
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .foregroundStyle(TubeTheme.iceText)
+                        .listRowBackground(TubeTheme.playCrimson)
+                    }
+
+                    Section {
+                        ForEach(playlist.videos) { video in
+                            Button {
+                                viewModel.playVideo(video, in: playlist)
+                                dismissParent()
+                            } label: {
+                                HStack(spacing: 12) {
+                                    AsyncImage(url: video.thumbnailURL) { phase in
+                                        switch phase {
+                                        case let .success(image):
+                                            image.resizable().scaledToFill()
+                                        default:
+                                            TubeTheme.midnightAccent
+                                                .overlay(
+                                                    Image(systemName: "play.rectangle.fill")
+                                                        .foregroundStyle(.secondary)
+                                                )
+                                        }
+                                    }
+                                    .frame(width: 96, height: 54)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(video.title)
+                                            .font(.subheadline.weight(.medium))
+                                            .foregroundStyle(TubeTheme.iceText)
+                                            .lineLimit(2)
+                                        Text(video.id)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
                                     }
                                 }
-                                .frame(width: 88, height: 50)
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(video.title)
-                                        .font(.subheadline.weight(.medium))
-                                        .foregroundStyle(.white)
-                                        .lineLimit(2)
-                                    Text(video.id)
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                }
+                                .padding(.vertical, 2)
                             }
-                            .padding(.vertical, 2)
+                            .listRowBackground(TubeTheme.cinemaSurface)
                         }
-                        .listRowBackground(Color(white: 0.11))
-                    }
-                    .onDelete { indexSet in
-                        for index in indexSet {
-                            let videoID = playlist.videos[index].id
-                            viewModel.playlistStore.removeVideo(videoID: videoID, from: playlist.id)
+                        .onDelete { indexSet in
+                            for index in indexSet {
+                                let videoID = playlist.videos[index].id
+                                viewModel.playlistStore.removeVideo(videoID: videoID, from: playlist.id)
+                            }
                         }
                     }
                 }
@@ -152,11 +227,11 @@ private struct PlaylistDetailView: View {
                 ContentUnavailableView(
                     "Empty Playlist",
                     systemImage: "play.square.stack",
-                    description: Text("Open any video and choose \"Save to Playlist\" from the Quick Actions menu.")
+                    description: Text("Open any video and tap Save to add it here.")
                 )
             }
         }
-        .background(Color(white: 0.05).ignoresSafeArea())
+        .background(TubeTheme.oledBlack.ignoresSafeArea())
         .navigationTitle(playlist?.name ?? "Playlist")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -167,8 +242,6 @@ struct SaveToPlaylistSheet: View {
     @Bindable var viewModel: PlayerViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var newName = ""
-
-    private let crimson = Color(red: 0.95, green: 0.14, blue: 0.18)
 
     var body: some View {
         NavigationStack {
@@ -183,11 +256,11 @@ struct SaveToPlaylistSheet: View {
                             }
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(crimson)
+                        .tint(TubeTheme.playCrimson)
                         .controlSize(.small)
                         .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
-                    .listRowBackground(Color(white: 0.11))
+                    .listRowBackground(TubeTheme.cinemaSurface)
                 }
 
                 if !viewModel.playlistStore.playlists.isEmpty {
@@ -199,21 +272,21 @@ struct SaveToPlaylistSheet: View {
                             } label: {
                                 HStack {
                                     Label(playlist.name, systemImage: "music.note.list")
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(TubeTheme.iceText)
                                     Spacer()
                                     Text("\(playlist.videos.count)")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
                             }
-                            .listRowBackground(Color(white: 0.11))
+                            .listRowBackground(TubeTheme.cinemaSurface)
                         }
                     }
                 }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(Color(white: 0.05).ignoresSafeArea())
+            .background(TubeTheme.oledBlack.ignoresSafeArea())
             .navigationTitle("Save to Playlist")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

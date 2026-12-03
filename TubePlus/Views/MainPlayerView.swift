@@ -9,11 +9,11 @@ struct MainPlayerView: View {
     @State private var showingPlaylists = false
     @State private var isToolbarCollapsed = false
 
-    private let crimson = Color(red: 0.95, green: 0.14, blue: 0.18)
+    private let crimson = TubeTheme.playCrimson
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.black.ignoresSafeArea()
+            TubeTheme.oledBlack.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 if !isToolbarCollapsed {
@@ -88,7 +88,7 @@ struct MainPlayerView: View {
         .padding(.vertical, 8)
         .background(
             LinearGradient(
-                colors: [Color(white: 0.06), Color.black.opacity(0.94)],
+                colors: [TubeTheme.cinemaSurface.opacity(0.9), TubeTheme.oledBlack],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -321,12 +321,12 @@ private struct TubeGlassCapsule: ViewModifier {
                 )
         } else {
             content
-                .background(.ultraThinMaterial, in: Capsule())
+                .background(TubeTheme.cinemaSurface.opacity(0.86), in: Capsule())
                 .overlay(
                     Capsule()
-                        .stroke(.white.opacity(0.14), lineWidth: 0.75)
+                        .stroke(TubeTheme.iceText.opacity(0.14), lineWidth: 0.75)
                 )
-                .shadow(color: .black.opacity(0.35), radius: 8, y: 3)
+                .shadow(color: TubeTheme.oledBlack.opacity(0.5), radius: 10, y: 4)
         }
     }
 }

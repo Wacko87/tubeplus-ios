@@ -1,7 +1,7 @@
 import Foundation
 
 /// A YouTube video saved locally inside a user-created playlist without requiring a Google account.
-struct SavedVideo: Codable, Identifiable, Equatable, Sendable {
+struct SavedVideo: Codable, Identifiable, Equatable, Hashable, Sendable {
     let id: String
     let title: String
     let addedAt: Date
@@ -30,7 +30,7 @@ struct SavedVideo: Codable, Identifiable, Equatable, Sendable {
 }
 
 /// A local, offline-persisted playlist of YouTube videos.
-struct LocalPlaylist: Codable, Identifiable, Equatable, Sendable {
+struct LocalPlaylist: Codable, Identifiable, Equatable, Hashable, Sendable {
     let id: UUID
     var name: String
     let createdAt: Date

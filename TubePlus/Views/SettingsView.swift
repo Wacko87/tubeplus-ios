@@ -7,7 +7,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isClearingCache = false
 
-    private let crimson = Color(red: 0.95, green: 0.14, blue: 0.18)
+    private let crimson = TubeTheme.playCrimson
 
     var body: some View {
         NavigationStack {
@@ -22,7 +22,7 @@ struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(Color(white: 0.05).ignoresSafeArea())
+            .background(TubeTheme.oledBlack.ignoresSafeArea())
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -82,7 +82,13 @@ struct SettingsView: View {
             }
             .padding(.vertical, 6)
         }
-        .listRowBackground(Color(white: 0.11))
+        .listRowBackground(
+            LinearGradient(
+                colors: [TubeTheme.midnightAccent, TubeTheme.cinemaSurface],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
     }
 
     private var accountSection: some View {
@@ -126,7 +132,7 @@ struct SettingsView: View {
         } header: {
             Text("Account & Sync")
         }
-        .listRowBackground(Color(white: 0.11))
+
     }
 
     private var playbackSection: some View {
@@ -159,7 +165,7 @@ struct SettingsView: View {
         } footer: {
             Text("Keep Auto Picture-in-Picture off for audio-only playback while using other apps.")
         }
-        .listRowBackground(Color(white: 0.11))
+        .listRowBackground(TubeTheme.cinemaSurface)
     }
 
     private var cleanupSection: some View {
@@ -197,7 +203,7 @@ struct SettingsView: View {
         ]) { _, _ in
             viewModel.applyLiveCSS(settings: settings)
         }
-        .listRowBackground(Color(white: 0.11))
+        .listRowBackground(TubeTheme.cinemaSurface)
     }
 
     private var sponsorBlockSection: some View {
@@ -227,7 +233,7 @@ struct SettingsView: View {
         } footer: {
             Text("Automatically skips sponsored segments using community timestamps.")
         }
-        .listRowBackground(Color(white: 0.11))
+        .listRowBackground(TubeTheme.cinemaSurface)
     }
 
     private var statsSection: some View {
@@ -285,7 +291,7 @@ struct SettingsView: View {
                 }
             }
             .disabled(isClearingCache)
-            .listRowBackground(Color(white: 0.11))
+            .listRowBackground(TubeTheme.cinemaSurface)
         }
     }
 }
@@ -325,10 +331,10 @@ private struct StatTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(TubeTheme.cinemaSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(.white.opacity(0.08), lineWidth: 0.75)
+                .stroke(TubeTheme.iceText.opacity(0.08), lineWidth: 0.75)
         )
     }
 }

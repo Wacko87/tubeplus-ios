@@ -20,6 +20,7 @@
 		861230609309ED4FC6A60AF1 /* SponsorBlockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D909B4CD1CFE1C6F3DF079F3 /* SponsorBlockService.swift */; };
 		8F05F9BE809D5B9D559F22A7 /* TubePlusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D12209AC05FB9B48C9A03828 /* TubePlusApp.swift */; };
 		94279DC5246992FC72338F6E /* ScriptInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC1D59F8FAA23A7F0646413 /* ScriptInjector.swift */; };
+		B4787043B3A7241405812DE0 /* TubeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EA9234811D54934077A5FDB /* TubeTheme.swift */; };
 		BFE48AF563A0B54E45359333 /* YouTubeWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFBE89558BBA237D4744766D /* YouTubeWebView.swift */; };
 		EB78EB4E626E6E11EF04F065 /* SponsorSegment.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA0A9DD25B970665688D3CB /* SponsorSegment.swift */; };
 		EE0B3C0D7A1C32252ECE5192 /* UserSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACFEEE50D50C689D35B9FE5 /* UserSettings.swift */; };
@@ -38,6 +39,7 @@
 
 /* Begin PBXFileReference section */
 		175711F14012F68E0C664C8F /* AudioSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionManager.swift; sourceTree = "<group>"; };
+		3EA9234811D54934077A5FDB /* TubeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TubeTheme.swift; sourceTree = "<group>"; };
 		50AF9145CB8C878B0D98B371 /* PlaylistStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistStore.swift; sourceTree = "<group>"; };
 		7B566601CB57D3B59A1D9DB2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8105E78DB2E54DE6B8F9A549 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -118,6 +120,7 @@
 			children = (
 				85AABDFB725A473A109E1B1C /* Playlist.swift */,
 				EAA0A9DD25B970665688D3CB /* SponsorSegment.swift */,
+				3EA9234811D54934077A5FDB /* TubeTheme.swift */,
 				9ACFEEE50D50C689D35B9FE5 /* UserSettings.swift */,
 			);
 			path = Models;
@@ -254,6 +257,7 @@
 				861230609309ED4FC6A60AF1 /* SponsorBlockService.swift in Sources */,
 				EB78EB4E626E6E11EF04F065 /* SponsorSegment.swift in Sources */,
 				8F05F9BE809D5B9D559F22A7 /* TubePlusApp.swift in Sources */,
+				B4787043B3A7241405812DE0 /* TubeTheme.swift in Sources */,
 				EE0B3C0D7A1C32252ECE5192 /* UserSettings.swift in Sources */,
 				4F046CCD2AD7D92D09F78031 /* YouTubeURLParser.swift in Sources */,
 				BFE48AF563A0B54E45359333 /* YouTubeWebView.swift in Sources */,
