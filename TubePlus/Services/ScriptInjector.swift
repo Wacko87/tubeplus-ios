@@ -10,11 +10,11 @@ enum ScriptInjector {
     static func buildUserScripts(settings: UserSettings) -> [WKUserScript] {
         var scripts: [WKUserScript] = []
 
-        // 1. Core bridge + navigation observer + PiP helper (always active)
+        // 1. Core bridge + navigation observer + PiP helper (main frame only)
         scripts.append(WKUserScript(
             source: coreBridgeScript,
             injectionTime: .atDocumentStart,
-            forMainFrameOnly: false
+            forMainFrameOnly: true
         ))
 
         // 2. Background playback visibility override

@@ -99,7 +99,16 @@ actor SponsorBlockService {
                 }
 
                 let decoded = try JSONDecoder().decode([SponsorSegment].self, from: data)
-                let filtered = decoded.filter { $0.duration > 0.25 }
+                let filtered = Array(
+                    decoded
+                        .filter {
+                            $0.startTime.isFinite
+                                && $0.endTime.isFinite
+                                && $0.startTime >= 0
+                                && $0.duration > 0.25
+                        }
+                        .prefix(50)
+                )
                 storeInCache(filtered, forKey: cacheKey)
                 return filtered
             } catch {

@@ -55,6 +55,37 @@ struct YouTubeURLParserTests {
         let parsed = try #require(YouTubeURLParser.parseIncomingURL(url))
         #expect(parsed.absoluteString == "https://m.youtube.com/watch?v=dQw4w9WgXcQ")
     }
+
+    @Test(
+        "Rejects spoofed substring domains and unsafe schemes",
+        arguments: [
+            "https://evil-youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://youtube.com.attacker.tld/watch?v=dQw4w9WgXcQ",
+            "http://m.youtube.com/watch?v=dQw4w9WgXcQ",
+            "javascript:alert(1)",
+            "file:///etc/passwd",
+            "data:text/html,<script>alert(1)</script>"
+        ]
+    )
+    func rejectsSpoofedAndUnsafeURLs(raw: String) throws {
+        let url = try #require(URL(string: raw))
+        #expect(!YouTubeURLParser.isAllowedWebViewNavigation(url))
+        #expect(YouTubeURLParser.extractVideoID(from: url) == nil)
+    }
+
+    @Test(
+        "Allows official YouTube and Google auth HTTPS domains",
+        arguments: [
+            "https://m.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://accounts.google.com/ServiceLogin",
+            "https://rr1---sn-4g5e6nsz.googlevideo.com/videoplayback",
+            "about:blank"
+        ]
+    )
+    func allowsOfficialDomains(raw: String) throws {
+        let url = try #require(URL(string: raw))
+        #expect(YouTubeURLParser.isAllowedWebViewNavigation(url))
+    }
 }
 
 @Suite("AdBlock Rules Tests")

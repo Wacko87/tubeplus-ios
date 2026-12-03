@@ -218,7 +218,8 @@ final class PlayerViewModel {
 
     private func isGoogleOrYouTubeCookie(_ cookie: HTTPCookie) -> Bool {
         let domain = cookie.domain.lowercased()
-        return domain.contains("youtube.com") || domain.contains("google.com")
+        return YouTubeURLParser.isDomain(domain, matching: "youtube.com")
+            || YouTubeURLParser.isDomain(domain, matching: "google.com")
     }
 
     func togglePiP() {
@@ -291,14 +292,23 @@ final class PlayerViewModel {
     }
 
     private func injectSegments(_ segments: [SponsorSegment]) {
-        let jsArray = segments.map { seg -> String in
-            let safeUUID = seg.uuid.replacingOccurrences(of: "'", with: "")
-            let safeCat = seg.category.displayName.replacingOccurrences(of: "'", with: "")
-            return "{uuid:'\(safeUUID)',start:\(seg.startTime),end:\(seg.endTime),category:'\(safeCat)'}"
-        }.joined(separator: ",")
-
-        let script = "window.__tubePlusSetSegments && window.__tubePlusSetSegments([\(jsArray)]);"
-        webView?.evaluateJavaScript(script)
+        guard let webView else { return }
+        let payload: [[String: Any]] = segments.map { seg in
+            [
+                "uuid": seg.uuid,
+                "start": seg.startTime,
+                "end": seg.endTime,
+                "category": seg.category.displayName
+            ]
+        }
+        Task {
+            _ = try? await webView.callAsyncJavaScript(
+                "window.__tubePlusSetSegments && window.__tubePlusSetSegments(segments);",
+                arguments: ["segments": payload],
+                in: nil,
+                contentWorld: .page
+            )
+        }
     }
 
     private func showStatusBanner(_ text: String) {

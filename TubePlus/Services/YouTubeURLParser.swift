@@ -1,6 +1,6 @@
 import Foundation
 
-/// Extracts YouTube video identifiers and normalizes YouTube URLs.
+/// Extracts YouTube video identifiers, validates allowed domains, and normalizes incoming URLs.
 enum YouTubeURLParser: Sendable {
     static let homeURL = URL(string: "https://m.youtube.com")!
     static let googleSignInURL = URL(
@@ -8,6 +8,20 @@ enum YouTubeURLParser: Sendable {
     )!
     static let safariMobileUserAgent =
         "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+
+    /// Exact or subdomain match (prevents substring spoofs like `evil-youtube.com`).
+    static func isDomain(_ host: String, matching base: String) -> Bool {
+        let normalized = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        let normalizedBase = base.lowercased()
+        return normalized == normalizedBase || normalized.hasSuffix(".\(normalizedBase)")
+    }
+
+    /// Returns true if the host belongs to an official YouTube domain.
+    static func isYouTubeHost(_ host: String) -> Bool {
+        isDomain(host, matching: "youtube.com")
+            || isDomain(host, matching: "youtube-nocookie.com")
+            || isDomain(host, matching: "youtu.be")
+    }
 
     /// Returns true if the URL belongs to a Google/YouTube authentication or consent flow.
     static func isAuthURL(_ url: URL) -> Bool {
@@ -17,18 +31,41 @@ enum YouTubeURLParser: Sendable {
             || host == "myaccount.google.com"
             || host == "consent.google.com"
             || host == "consent.youtube.com"
+            || host == "gds.google.com"
+            || host == "ogs.google.com"
     }
 
-    /// Extracts an 11-character YouTube video ID from standard watch, short, embed, or youtu.be URLs.
-    static func extractVideoID(from url: URL) -> String? {
-        guard let host = url.host()?.lowercased() else { return nil }
+    /// Strict main-frame allowlist for in-app WKWebView navigation.
+    static func isAllowedWebViewNavigation(_ url: URL) -> Bool {
+        if url.absoluteString == "about:blank" {
+            return true
+        }
+        guard url.scheme?.lowercased() == "https",
+              let host = url.host()?.lowercased() else {
+            return false
+        }
+        return isYouTubeHost(host)
+            || isAuthURL(url)
+            || isDomain(host, matching: "googlevideo.com")
+            || isDomain(host, matching: "gstatic.com")
+            || isDomain(host, matching: "googleusercontent.com")
+            || host == "www.google.com"
+    }
 
-        if host == "youtu.be" || host == "www.youtu.be" {
+    /// Extracts an 11-character YouTube video ID from standard HTTPS watch, short, embed, or youtu.be URLs.
+    static func extractVideoID(from url: URL) -> String? {
+        guard url.scheme?.lowercased() == "https",
+              let host = url.host()?.lowercased() else {
+            return nil
+        }
+
+        if isDomain(host, matching: "youtu.be") {
             let candidate = url.pathComponents.dropFirst().first
             return isValidVideoID(candidate) ? candidate : nil
         }
 
-        guard host.contains("youtube.com") || host.contains("youtube-nocookie.com") else {
+        guard isDomain(host, matching: "youtube.com")
+                || isDomain(host, matching: "youtube-nocookie.com") else {
             return nil
         }
 
@@ -49,7 +86,8 @@ enum YouTubeURLParser: Sendable {
 
     /// Converts a YouTube Shorts URL into a standard mobile watch URL when Shorts hiding is enabled.
     static func convertShortsToWatchURL(_ url: URL) -> URL? {
-        guard let host = url.host()?.lowercased(), host.contains("youtube.com") else {
+        guard let host = url.host()?.lowercased(),
+              isDomain(host, matching: "youtube.com") else {
             return nil
         }
         let pathParts = url.pathComponents.filter { $0 != "/" }

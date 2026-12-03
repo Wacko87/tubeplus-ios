@@ -147,6 +147,8 @@ struct YouTubeWebView: UIViewRepresentable {
             didReceive message: WKScriptMessage
         ) {
             guard message.name == ScriptInjector.bridgeHandlerName,
+                  message.frameInfo.isMainFrame,
+                  YouTubeURLParser.isYouTubeHost(message.frameInfo.securityOrigin.host),
                   let parsed = BridgeMessage(rawBody: message.body) else {
                 return
             }
@@ -162,13 +164,23 @@ struct YouTubeWebView: UIViewRepresentable {
             decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
         ) {
             let targetURL = navigationAction.request.url
+            let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+            let navigationType = navigationAction.navigationType
+
             Task { @MainActor in
                 guard let url = targetURL else {
                     decisionHandler(.allow)
                     return
                 }
-                let scheme = url.scheme?.lowercased() ?? ""
-                if scheme == "youtube" || scheme == "vnd.youtube" || scheme == "itms-apps" {
+                if !isMainFrame {
+                    let scheme = url.scheme?.lowercased() ?? ""
+                    decisionHandler(scheme == "https" || url.absoluteString == "about:blank" ? .allow : .cancel)
+                    return
+                }
+                if !YouTubeURLParser.isAllowedWebViewNavigation(url) {
+                    if navigationType == .linkActivated, url.scheme?.lowercased() == "https" {
+                        await UIApplication.shared.open(url)
+                    }
                     decisionHandler(.cancel)
                     return
                 }
