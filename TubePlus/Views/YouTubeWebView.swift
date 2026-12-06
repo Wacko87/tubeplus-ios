@@ -187,14 +187,13 @@ struct YouTubeWebView: UIViewRepresentable {
             _ userContentController: WKUserContentController,
             didReceive message: WKScriptMessage
         ) {
-            guard message.name == ScriptInjector.bridgeHandlerName,
-                  message.frameInfo.isMainFrame,
-                  YouTubeURLParser.isYouTubeHost(message.frameInfo.securityOrigin.host),
-                  let parsed = BridgeMessage(rawBody: message.body) else {
-                return
-            }
-
-            Task { @MainActor in
+            MainActor.assumeIsolated {
+                guard message.name == ScriptInjector.bridgeHandlerName,
+                      message.frameInfo.isMainFrame,
+                      YouTubeURLParser.isYouTubeHost(message.frameInfo.securityOrigin.host),
+                      let parsed = BridgeMessage(rawBody: message.body) else {
+                    return
+                }
                 viewModel.handleBridgeMessage(parsed, settings: settings)
             }
         }
@@ -204,22 +203,19 @@ struct YouTubeWebView: UIViewRepresentable {
             decidePolicyFor navigationAction: WKNavigationAction,
             decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
         ) {
-            let targetURL = navigationAction.request.url
-            let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
-            let navigationType = navigationAction.navigationType
-
-            Task { @MainActor in
-                guard let url = targetURL else {
+            MainActor.assumeIsolated {
+                guard let url = navigationAction.request.url else {
                     decisionHandler(.allow)
                     return
                 }
+                let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
                 if !isMainFrame {
                     decisionHandler(YouTubeURLParser.isAllowedWebViewNavigation(url) ? .allow : .cancel)
                     return
                 }
                 if !YouTubeURLParser.isAllowedWebViewNavigation(url) {
-                    if navigationType == .linkActivated, url.scheme?.lowercased() == "https" {
-                        await UIApplication.shared.open(url)
+                    if navigationAction.navigationType == .linkActivated, url.scheme?.lowercased() == "https" {
+                        UIApplication.shared.open(url)
                     }
                     decisionHandler(.cancel)
                     return
@@ -240,8 +236,8 @@ struct YouTubeWebView: UIViewRepresentable {
             for navigationAction: WKNavigationAction,
             windowFeatures: WKWindowFeatures
         ) -> WKWebView? {
-            if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
-                Task { @MainActor in
+            MainActor.assumeIsolated {
+                if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
                     webView.load(URLRequest(url: url))
                 }
             }
