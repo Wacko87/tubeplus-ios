@@ -94,6 +94,7 @@ struct YouTubeWebView: UIViewRepresentable {
                 settings.adBlockEnabled,
                 settings.backgroundPlayEnabled,
                 settings.sponsorBlockEnabled,
+                settings.hideShortsEnabled,
                 settings.hideCommentsEnabled,
                 settings.hideOpenAppBannerEnabled
             ]

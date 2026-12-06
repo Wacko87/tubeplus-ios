@@ -86,24 +86,30 @@ struct MainPlayerView: View {
     }
 
     private var navigationCluster: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 8) {
             Button("Back", systemImage: "chevron.left", action: viewModel.goBack)
                 .labelStyle(.iconOnly)
+                .frame(minWidth: 34, minHeight: 34)
+                .contentShape(Rectangle())
                 .disabled(!viewModel.canGoBack)
                 .opacity(viewModel.canGoBack ? 1 : 0.28)
 
             Button("Forward", systemImage: "chevron.right", action: viewModel.goForward)
                 .labelStyle(.iconOnly)
+                .frame(minWidth: 34, minHeight: 34)
+                .contentShape(Rectangle())
                 .disabled(!viewModel.canGoForward)
                 .opacity(viewModel.canGoForward ? 1 : 0.28)
 
             Button("Home", systemImage: "house.fill", action: viewModel.goHome)
                 .labelStyle(.iconOnly)
+                .frame(minWidth: 34, minHeight: 34)
+                .contentShape(Rectangle())
         }
         .font(.system(size: 17, weight: .semibold))
         .foregroundStyle(TubeTheme.swissInk)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
         .modifier(SwissPillModifier())
     }
 
@@ -140,26 +146,34 @@ struct MainPlayerView: View {
     }
 
     private var actionCluster: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 6) {
             Button("Local Playlists", systemImage: "music.note.list") {
                 showingPlaylists = true
             }
             .labelStyle(.iconOnly)
+            .frame(minWidth: 34, minHeight: 34)
+            .contentShape(Rectangle())
 
             Button("Picture in Picture", systemImage: "pip.enter", action: viewModel.togglePiP)
                 .labelStyle(.iconOnly)
+                .frame(minWidth: 34, minHeight: 34)
+                .contentShape(Rectangle())
 
             quickActionsMenu
+                .frame(minWidth: 34, minHeight: 34)
+                .contentShape(Rectangle())
 
             Button("Settings", systemImage: "gearshape.fill") {
                 showingSettings = true
             }
             .labelStyle(.iconOnly)
+            .frame(minWidth: 34, minHeight: 34)
+            .contentShape(Rectangle())
         }
         .font(.system(size: 17, weight: .semibold))
         .foregroundStyle(TubeTheme.swissInk)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
         .modifier(SwissPillModifier())
     }
 

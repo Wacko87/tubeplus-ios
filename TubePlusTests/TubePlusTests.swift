@@ -181,6 +181,9 @@ struct BridgeMessageTests {
         let adMsg = BridgeMessage(rawBody: ["type": "adBlocked", "payload": [:]])
         #expect(adMsg == .adBlocked)
 
+        let endedMsg = BridgeMessage(rawBody: ["type": "videoEnded", "payload": [:]])
+        #expect(endedMsg == .videoEnded)
+
         #expect(BridgeMessage(rawBody: ["type": "unknown"]) == nil)
     }
 }
@@ -202,6 +205,83 @@ struct PlayerViewModelControlsTests {
         #expect(vm.sleepTimerRemainingSeconds == 900)
         vm.cancelSleepTimer()
         #expect(vm.sleepTimerRemainingSeconds == nil)
+    }
+
+    @Test("Advances active playlist queue on videoEnded message")
+    func advancesPlaylistOnVideoEnded() {
+        let vm = PlayerViewModel()
+        let first = SavedVideo(id: "aaaaaaaaaaa", title: "First Video")
+        let second = SavedVideo(id: "bbbbbbbbbbb", title: "Second Video")
+        let playlist = LocalPlaylist(name: "Queue", videos: [first, second])
+
+        vm.playVideo(first, in: playlist)
+        vm.currentVideoID = first.id
+
+        vm.handleBridgeMessage(.videoEnded, settings: UserSettings())
+        #expect(vm.statusBannerText == "Next: Second Video")
+
+        vm.currentVideoID = second.id
+        #expect(!vm.advancePlaylistIfNeeded())
+    }
+}
+
+@Suite("SponsorBlock Service Networking Tests")
+struct SponsorBlockNetworkingTests {
+    @Test("Fetches, caches, and falls back across SponsorBlock endpoints")
+    func fetchesAndCachesSegments() async throws {
+        final class MockURLProtocol: URLProtocol, @unchecked Sendable {
+            nonisolated(unsafe) static var handler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+
+            override class func canInit(with request: URLRequest) -> Bool { true }
+            override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+            override func startLoading() {
+                guard let handler = Self.handler else {
+                    client?.urlProtocol(self, didFailWithError: URLError(.unknown))
+                    return
+                }
+                do {
+                    let (response, data) = try handler(request)
+                    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+                    client?.urlProtocol(self, didLoad: data)
+                    client?.urlProtocolDidFinishLoading(self)
+                } catch {
+                    client?.urlProtocol(self, didFailWithError: error)
+                }
+            }
+
+            override func stopLoading() {}
+        }
+
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol.self]
+        let session = URLSession(configuration: config)
+        let service = SponsorBlockService(session: session)
+
+        var callCount = 0
+        MockURLProtocol.handler = { request in
+            callCount += 1
+            let url = try #require(request.url)
+            if url.host == "api.sponsor.ajay.app" {
+                let fail = HTTPURLResponse(url: url, statusCode: 503, httpVersion: nil, headerFields: nil)!
+                return (fail, Data())
+            }
+            let payload = """
+            [{"segment":[10.0,25.0],"UUID":"seg-1","category":"sponsor","actionType":"skip","videoDuration":120.0}]
+            """.data(using: .utf8)!
+            let ok = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (ok, payload)
+        }
+
+        let first = await service.fetchSegments(for: "dQw4w9WgXcQ", categories: [.sponsor])
+        #expect(first.count == 1)
+        #expect(first[0].uuid == "seg-1")
+        #expect(callCount == 2)
+
+        // Second call should hit cache without making network requests.
+        let cached = await service.fetchSegments(for: "dQw4w9WgXcQ", categories: [.sponsor])
+        #expect(cached == first)
+        #expect(callCount == 2)
     }
 }
 

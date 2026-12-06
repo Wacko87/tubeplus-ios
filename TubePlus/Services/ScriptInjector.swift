@@ -290,6 +290,12 @@ enum ScriptInjector {
                 }
             }
         }, true);
+
+        document.addEventListener('ended', function(e) {
+            if (e.target && e.target.tagName === 'VIDEO' && !window.__tubePlusLoop) {
+                postMessage('videoEnded', {});
+            }
+        }, true);
     })();
     """
 

@@ -7,6 +7,7 @@ enum BridgeMessage: Sendable, Equatable {
     case sponsorSkipped(category: String, duration: Int)
     case adBlocked
     case openSaveToPlaylist
+    case videoEnded
 
     init?(rawBody: Any) {
         guard let body = rawBody as? [String: Any],
@@ -30,6 +31,8 @@ enum BridgeMessage: Sendable, Equatable {
             self = .adBlocked
         case "openSaveToPlaylist":
             self = .openSaveToPlaylist
+        case "videoEnded":
+            self = .videoEnded
         default:
             return nil
         }
@@ -68,12 +71,18 @@ final class PlayerViewModel {
     private var segmentFetchTask: Task<Void, Never>?
     private var sleepTimerTask: Task<Void, Never>?
 
+    enum PlaybackAction: String, Sendable {
+        case play
+        case pause
+        case toggle
+    }
+
     init() {
         AudioSessionManager.registerRemoteHandlers(
             RemoteCommandHandlers(
-                onPlay: { [weak self] in self?.controlPlayback("play") },
-                onPause: { [weak self] in self?.controlPlayback("pause") },
-                onTogglePlayPause: { [weak self] in self?.controlPlayback("toggle") },
+                onPlay: { [weak self] in self?.controlPlayback(.play) },
+                onPause: { [weak self] in self?.controlPlayback(.pause) },
+                onTogglePlayPause: { [weak self] in self?.controlPlayback(.toggle) },
                 onSkipForward: { [weak self] seconds in self?.seekBy(seconds: seconds) },
                 onSkipBackward: { [weak self] seconds in self?.seekBy(seconds: -seconds) },
                 onNextTrack: { [weak self] in self?.nextTrack() }
@@ -123,6 +132,8 @@ final class PlayerViewModel {
             } else {
                 showStatusBanner("Open a video first")
             }
+        case .videoEnded:
+            advancePlaylistIfNeeded()
         }
     }
 
@@ -180,18 +191,29 @@ final class PlayerViewModel {
     }
 
     func nextTrack() {
-        if !activePlaylistQueue.isEmpty,
-           let currentID = currentVideoID,
-           let idx = activePlaylistQueue.firstIndex(where: { $0.id == currentID }) {
-            let nextIndex = idx + 1
-            if nextIndex < activePlaylistQueue.count,
-               let nextURL = activePlaylistQueue[nextIndex].watchURL {
-                webView?.load(URLRequest(url: nextURL))
-                showStatusBanner("Next: \(activePlaylistQueue[nextIndex].title)")
-                return
-            }
+        if advancePlaylistIfNeeded() {
+            return
         }
         webView?.evaluateJavaScript("window.__tubePlusNextTrack && window.__tubePlusNextTrack();")
+    }
+
+    @discardableResult
+    func advancePlaylistIfNeeded() -> Bool {
+        guard !activePlaylistQueue.isEmpty,
+              let currentID = currentVideoID,
+              let idx = activePlaylistQueue.firstIndex(where: { $0.id == currentID }) else {
+            return false
+        }
+        let nextIndex = idx + 1
+        guard nextIndex < activePlaylistQueue.count else {
+            return false
+        }
+        let nextVideo = activePlaylistQueue[nextIndex]
+        if let nextURL = nextVideo.watchURL {
+            webView?.load(URLRequest(url: nextURL))
+        }
+        showStatusBanner("Next: \(nextVideo.title)")
+        return true
     }
 
     func playVideo(_ video: SavedVideo, in playlist: LocalPlaylist? = nil) {
@@ -210,8 +232,8 @@ final class PlayerViewModel {
         showStatusBanner("Saved to playlist")
     }
 
-    func controlPlayback(_ action: String) {
-        webView?.evaluateJavaScript("window.__tubePlusControl && window.__tubePlusControl('\(action)');")
+    func controlPlayback(_ action: PlaybackAction) {
+        webView?.evaluateJavaScript("window.__tubePlusControl && window.__tubePlusControl('\(action.rawValue)');")
     }
 
     func startSleepTimer(minutes: Int) {
@@ -230,7 +252,7 @@ final class PlayerViewModel {
             }
             guard !Task.isCancelled else { return }
             sleepTimerRemainingSeconds = nil
-            controlPlayback("pause")
+            controlPlayback(.pause)
             showStatusBanner("Sleep timer finished")
         }
     }
@@ -301,42 +323,6 @@ final class PlayerViewModel {
                     _ = try? await webView.evaluateJavaScript(
                         "window.__tubePlusRebindBackgroundAudio && window.__tubePlusRebindBackgroundAudio();"
                     )
-                }
-            }
-        }
-    }
-
-    func syncNowPlayingFromWebView() {
-        let fallbackTitle = pageTitle
-        guard let webView else {
-            AudioSessionManager.updateNowPlaying(title: fallbackTitle)
-            return
-        }
-        let js = """
-        (function() {
-            const v = document.querySelector('video');
-            if (!v) return null;
-            return {
-                duration: isFinite(v.duration) ? v.duration : 0,
-                currentTime: isFinite(v.currentTime) ? v.currentTime : 0,
-                playing: !v.paused && !v.ended
-            };
-        })();
-        """
-        webView.evaluateJavaScript(js) { result, _ in
-            Task { @MainActor in
-                if let dict = result as? [String: Any] {
-                    let duration = dict["duration"] as? Double
-                    let currentTime = dict["currentTime"] as? Double
-                    let isPlaying = (dict["playing"] as? Bool) ?? true
-                    AudioSessionManager.updateNowPlaying(
-                        title: fallbackTitle,
-                        duration: duration,
-                        elapsedTime: currentTime,
-                        isPlaying: isPlaying
-                    )
-                } else {
-                    AudioSessionManager.updateNowPlaying(title: fallbackTitle)
                 }
             }
         }

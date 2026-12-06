@@ -1,9 +1,11 @@
 import Foundation
+import OSLog
 
 /// Persists local playlists to Application Support as JSON without requiring Google authentication.
 @MainActor
 @Observable
 final class PlaylistStore {
+    private static let logger = Logger(subsystem: "es.wacko87.tubeplus", category: "PlaylistStore")
     private(set) var playlists: [LocalPlaylist] = []
     private let storageURL: URL
 
@@ -58,15 +60,21 @@ final class PlaylistStore {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: storageURL),
-              let decoded = try? JSONDecoder().decode([LocalPlaylist].self, from: data) else {
-            return
+        guard FileManager.default.fileExists(atPath: storageURL.path) else { return }
+        do {
+            let data = try Data(contentsOf: storageURL)
+            playlists = try JSONDecoder().decode([LocalPlaylist].self, from: data)
+        } catch {
+            Self.logger.error("Failed to load playlists: \(error.localizedDescription)")
         }
-        playlists = decoded
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(playlists) else { return }
-        try? data.write(to: storageURL, options: .atomic)
+        do {
+            let data = try JSONEncoder().encode(playlists)
+            try data.write(to: storageURL, options: .atomic)
+        } catch {
+            Self.logger.error("Failed to save playlists: \(error.localizedDescription)")
+        }
     }
 }
