@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TubePlus iOS — Cliente YouTube Nativo con AdBlock, SponsorBlock y CarPlay</title>
+  <meta name="description" content="Cliente nativo SwiftUI + WebKit para iOS con AdBlock, SponsorBlock, audio en segundo plano, PiP, temporizador, bucle, velocidad 1x-2x y controles CarPlay." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } } };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-rose-500/30 selection:text-rose-200">
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5 font-bold text-slate-100 tracking-tight">
+        <span class="w-8 h-8 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 text-sm">T+</span>
+        <span>TubePlus iOS</span>
+      </a>
+      <nav class="hidden sm:flex items-center gap-6 text-sm text-slate-400">
+        <a href="#funciones" class="hover:text-white transition-colors">Funciones</a>
+        <a href="#reproduccion" class="hover:text-white transition-colors">Reproducción</a>
+        <a href="#compilar" class="hover:text-white transition-colors">Compilar</a>
+      </nav>
+      <a href="https://github.com/Wacko87/tubeplus-ios" target="_blank" rel="noreferrer"
+         class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-100 transition-colors">
+        Ver en GitHub
+      </a>
+    </div>
+  </header>
+
+  <section class="relative overflow-hidden border-b border-slate-800/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 grid lg:grid-cols-12 gap-12 items-center">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-semibold tracking-wide">
+          SwiftUI · WebKit · AdBlock · SponsorBlock · CarPlay
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
+          Reproducción sin anuncios, en segundo plano y con Picture-in-Picture en iOS.
+        </h1>
+        <p class="text-base sm:text-lg text-slate-400 leading-relaxed max-w-2xl">
+          Cliente ligero en SwiftUI y WebKit con bloqueo nativo de anuncios, salto automático de segmentos patrocinados, controles en pantalla de bloqueo y CarPlay, temporizador de apagado y esquema <code class="font-mono text-sm text-rose-300">tubeplus://</code>.
+        </p>
+        <div class="flex flex-wrap gap-3 pt-2">
+          <a href="#compilar" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors">
+            Compilar en Xcode
+          </a>
+          <a href="#funciones" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-semibold transition-colors">
+            Ver capacidades
+          </a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 shadow-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+            </div>
+            <span class="text-[11px] font-mono text-slate-500">Now Playing · Background</span>
+          </div>
+          <div class="p-5 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Filtros</p>
+                <p class="text-xl font-bold text-white mt-1 whitespace-nowrap">AdBlock + SB</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Velocidad</p>
+                <p class="text-xl font-bold text-rose-400 mt-1 whitespace-nowrap">1.0x – 2.0x</p>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs">
+                <div>
+                  <p class="font-semibold text-slate-200">Audio en Segundo Plano + PiP</p>
+                  <p class="text-slate-500">AVAudioSession + Now Playing</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-md bg-rose-500/15 text-rose-300 font-semibold whitespace-nowrap shrink-0">Activo</span>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs">
+                <div>
+                  <p class="font-semibold text-slate-200">Sleep Timer &amp; Loop</p>
+                  <p class="text-slate-500">Apagado programado y bucle</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 font-mono">CarPlay</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="funciones" class="max-w-6xl mx-auto px-4 sm:px-6 py-20">
+    <div class="mb-12">
+      <h2 class="text-2xl sm:text-3xl font-bold text-white">Pensada para ver y escuchar sin interrupciones</h2>
+      <p class="text-slate-400 mt-2 max-w-2xl">Control total sobre el reproductor con integración nativa en el sistema iOS.</p>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800">
+        <h3 class="font-semibold text-white mb-2">AdBlock + SponsorBlock</h3>
+        <p class="text-sm text-slate-400 leading-relaxed">Reglas de bloqueo de anuncios y salto automático de segmentos patrocinados, intros u outros.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800">
+        <h3 class="font-semibold text-white mb-2">Background Audio &amp; PiP</h3>
+        <p class="text-sm text-slate-400 leading-relaxed">Sigue escuchando con la pantalla bloqueada o usando otras apps en ventana flotante Picture-in-Picture.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800">
+        <h3 class="font-semibold text-white mb-2">Sleep Timer, Loop y Velocidad</h3>
+        <p class="text-sm text-slate-400 leading-relaxed">Temporizador de apagado, repetición en bucle y selector rápido de velocidad entre 1x y 2x.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="reproduccion" class="border-y border-slate-800/80 bg-slate-900/30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 grid md:grid-cols-2 gap-10 items-center">
+      <div>
+        <h2 class="text-2xl font-bold text-white">Integración nativa con iOS</h2>
+        <p class="text-sm text-slate-400 mt-3 leading-relaxed">
+          Diseñada para funcionar como un reproductor multimedia de primer nivel en el ecosistema Apple.
+        </p>
+      </div>
+      <ul class="space-y-3 text-sm text-slate-300">
+        <li class="flex items-start gap-2.5"><span class="text-rose-400 font-bold shrink-0">✓</span><span>Controles multimedia en pantalla de bloqueo y CarPlay.</span></li>
+        <li class="flex items-start gap-2.5"><span class="text-rose-400 font-bold shrink-0">✓</span><span>Deep links mediante esquema personalizado <code class="font-mono text-xs bg-slate-800 px-1.5 py-0.5 rounded">tubeplus://</code>.</span></li>
+        <li class="flex items-start gap-2.5"><span class="text-rose-400 font-bold shrink-0">✓</span><span>Sin analíticas ni servidores intermedios.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="compilar" class="max-w-6xl mx-auto px-4 sm:px-6 py-20">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+      <div>
+        <h2 class="text-2xl font-bold text-white">Compilar en local con Xcode</h2>
+        <p class="text-sm text-slate-400 mt-1">Clona el repositorio y compila directamente en Xcode.</p>
+      </div>
+      <button id="copy-btn" onclick="copyCmd()"
+              class="self-start px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer">
+        Copiar comando
+      </button>
+    </div>
+    <pre id="build-cmd" class="p-5 rounded-2xl bg-slate-900 border border-slate-800 overflow-x-auto text-xs sm:text-sm font-mono text-rose-300 leading-relaxed">git clone https://github.com/Wacko87/tubeplus-ios.git
+cd tubeplus-ios
+open *.xcodeproj</pre>
+  </section>
+
+  <footer class="border-t border-slate-800/80 py-8 text-center text-xs text-slate-500">
+    TubePlus iOS · SwiftUI + WebKit · Documentación estática para GitHub Pages
+  </footer>
+
+  <script>
+    function copyCmd() {
+      const text = document.getElementById('build-cmd').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => { btn.textContent = 'Copiar comando'; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
