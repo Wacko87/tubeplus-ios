@@ -201,6 +201,14 @@ struct PlayerViewModelControlsTests {
         vm.setPlaybackSpeed(1.5)
         #expect(vm.playbackSpeed == 1.5)
 
+        vm.setPlaybackSpeed(.nan)
+        vm.setPlaybackSpeed(-1.0)
+        vm.setPlaybackSpeed(.infinity)
+        #expect(vm.playbackSpeed == 1.5)
+
+        vm.seekBy(seconds: .nan)
+        vm.seekBy(seconds: .infinity)
+
         vm.startSleepTimer(minutes: 15)
         #expect(vm.sleepTimerRemainingSeconds == 900)
         vm.cancelSleepTimer()

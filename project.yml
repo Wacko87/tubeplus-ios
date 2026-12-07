@@ -1,6 +1,6 @@
 name: TubePlus
 options:
-  bundleIdPrefix: es.wacko87.tubeplus
+  bundleIdPrefix: com.example.tubeplus
   developmentLanguage: es
   knownRegions:
     - es
@@ -27,7 +27,7 @@ targets:
           - "App/Info.plist"
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: es.wacko87.tubeplus
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.tubeplus
         PRODUCT_NAME: TubePlus
         INFOPLIST_FILE: TubePlus/App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
@@ -44,6 +44,6 @@ targets:
       - target: TubePlus
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: es.wacko87.tubeplus.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.tubeplus.tests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO

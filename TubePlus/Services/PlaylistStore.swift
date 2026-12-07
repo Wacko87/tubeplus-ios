@@ -5,7 +5,7 @@ import OSLog
 @MainActor
 @Observable
 final class PlaylistStore {
-    private static let logger = Logger(subsystem: "es.wacko87.tubeplus", category: "PlaylistStore")
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.example.tubeplus", category: "PlaylistStore")
     private(set) var playlists: [LocalPlaylist] = []
     private let storageURL: URL
 

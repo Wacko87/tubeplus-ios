@@ -3,7 +3,7 @@ import WebKit
 
 /// Provides WebKit Content Blocking JSON rules for YouTube ad networks and ad DOM containers.
 enum AdBlockRules: Sendable {
-    static let ruleListIdentifier = "es.wacko87.tubeplus.adblock.rules.v3"
+    static let ruleListIdentifier = "\(Bundle.main.bundleIdentifier ?? "com.example.tubeplus").adblock.rules.v3"
 
     /// JSON array conforming to Apple's Safari/WebKit Content Blocker specification.
     /// Blocks third-party ad networks and hides ad DOM containers without stalling YouTube player XHRs.

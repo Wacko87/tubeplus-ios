@@ -206,7 +206,7 @@ struct YouTubeWebView: UIViewRepresentable {
         ) {
             MainActor.assumeIsolated {
                 guard let url = navigationAction.request.url else {
-                    decisionHandler(.allow)
+                    decisionHandler(.cancel)
                     return
                 }
                 let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
@@ -238,7 +238,9 @@ struct YouTubeWebView: UIViewRepresentable {
             windowFeatures: WKWindowFeatures
         ) -> WKWebView? {
             MainActor.assumeIsolated {
-                if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
+                if navigationAction.targetFrame == nil,
+                   let url = navigationAction.request.url,
+                   YouTubeURLParser.isAllowedWebViewNavigation(url) {
                     webView.load(URLRequest(url: url))
                 }
             }

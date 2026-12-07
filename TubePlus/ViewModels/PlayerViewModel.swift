@@ -181,12 +181,14 @@ final class PlayerViewModel {
     }
 
     func setPlaybackSpeed(_ speed: Double) {
+        guard speed.isFinite, speed > 0 else { return }
         playbackSpeed = speed
         webView?.evaluateJavaScript("window.__tubePlusSetSpeed && window.__tubePlusSetSpeed(\(speed));")
         showStatusBanner("Speed \(String(format: "%.2g", speed))x")
     }
 
     func seekBy(seconds: Double) {
+        guard seconds.isFinite else { return }
         webView?.evaluateJavaScript("window.__tubePlusSeekBy && window.__tubePlusSeekBy(\(seconds));")
     }
 
