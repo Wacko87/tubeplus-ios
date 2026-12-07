@@ -4,16 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none';" />
   <title>TubePlus iOS — Cliente YouTube Nativo con AdBlock, SponsorBlock y CarPlay</title>
   <meta name="description" content="Cliente nativo SwiftUI + WebKit para iOS con AdBlock, SponsorBlock, audio en segundo plano, PiP, temporizador, bucle, velocidad 1x-2x y controles CarPlay." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } } };
-  </script>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-rose-500/30 selection:text-rose-200">
   <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
@@ -142,7 +140,7 @@
         <h2 class="text-2xl font-bold text-white">Compilar en local con Xcode</h2>
         <p class="text-sm text-slate-400 mt-1">Clona el repositorio y compila directamente en Xcode.</p>
       </div>
-      <button id="copy-btn" onclick="copyCmd()"
+      <button id="copy-btn" type="button"
               class="self-start px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer">
         Copiar comando
       </button>
@@ -155,16 +153,5 @@ open *.xcodeproj</pre>
   <footer class="border-t border-slate-800/80 py-8 text-center text-xs text-slate-500">
     TubePlus iOS · SwiftUI + WebKit · Documentación estática para GitHub Pages
   </footer>
-
-  <script>
-    function copyCmd() {
-      const text = document.getElementById('build-cmd').innerText;
-      navigator.clipboard.writeText(text).then(() => {
-        const btn = document.getElementById('copy-btn');
-        btn.textContent = '¡Copiado!';
-        setTimeout(() => { btn.textContent = 'Copiar comando'; }, 2000);
-      });
-    }
-  </script>
 </body>
 </html>
