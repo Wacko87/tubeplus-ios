@@ -88,11 +88,11 @@ struct YouTubeURLParserTests {
     }
 }
 
-@Suite("AdBlock Rules Tests")
-struct AdBlockRulesTests {
+@Suite("WebContentController & AdBlock Rules Tests")
+struct WebContentControllerTests {
     @Test("Content blocking JSON is valid UTF-8 JSON array")
     func validContentBlockingJSON() throws {
-        let data = try #require(AdBlockRules.contentBlockingJSON.data(using: .utf8))
+        let data = try #require(WebContentController.contentBlockingJSON.data(using: .utf8))
         let rules = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
         #expect(rules.count >= 5)
     }
@@ -100,8 +100,28 @@ struct AdBlockRulesTests {
     @Test("WKContentRuleListStore compiles ad-block rules without errors")
     @MainActor
     func compilesWKContentRuleList() async {
-        let ruleList = await AdBlockRules.compileRuleList()
+        let ruleList = await WebContentController.compileRuleList()
         #expect(ruleList != nil)
+    }
+
+    @Test("CSS-only toggles do not invalidate scriptSignature")
+    @MainActor
+    func cssTogglesDoNotInvalidateScriptSignature() {
+        let suite = UserDefaults(suiteName: "TubePlusTests.WebContentController.\(UUID().uuidString)")!
+        let settings = UserSettings(defaults: suite)
+
+        let baseScriptSig = WebContentController.scriptSignature(for: settings)
+        let baseCSSSig = WebContentController.cssSignature(for: settings)
+
+        settings.hideShortsEnabled.toggle()
+        settings.hideCommentsEnabled.toggle()
+        settings.hideOpenAppBannerEnabled.toggle()
+
+        #expect(WebContentController.scriptSignature(for: settings) == baseScriptSig)
+        #expect(WebContentController.cssSignature(for: settings) != baseCSSSig)
+
+        settings.adBlockEnabled.toggle()
+        #expect(WebContentController.scriptSignature(for: settings) != baseScriptSig)
     }
 }
 
@@ -191,9 +211,57 @@ struct BridgeMessageTests {
 @Suite("PlayerViewModel Controls Tests")
 @MainActor
 struct PlayerViewModelControlsTests {
+    @MainActor
+    private final class FakeAudioSessionController: AudioSessionControlling {
+        var configuredStates: [Bool] = []
+        var registeredHandlersCount = 0
+
+        func configure(backgroundEnabled: Bool) {
+            configuredStates.append(backgroundEnabled)
+        }
+
+        func registerRemoteHandlers(_ handlers: RemoteCommandHandlers) {
+            registeredHandlersCount += 1
+        }
+    }
+
+    @MainActor
+    private final class FakeClipboardReader: ClipboardReading {
+        var value: String?
+        init(_ value: String? = nil) { self.value = value }
+        func readString() -> String? { value }
+    }
+
+    @MainActor
+    private final class FakeWebDataManager: WebDataManaging {
+        var cookies: [HTTPCookie] = []
+        var deletedCookies: [HTTPCookie] = []
+        var clearedAll = false
+
+        func allCookies() async -> [HTTPCookie] { cookies }
+        func deleteCookie(_ cookie: HTTPCookie) async { deletedCookies.append(cookie) }
+        func clearAllData() async { clearedAll = true }
+    }
+
+    private func makeViewModel(
+        port: FakeWebPlayerPort = FakeWebPlayerPort(),
+        audioSession: FakeAudioSessionController = FakeAudioSessionController(),
+        clipboard: FakeClipboardReader = FakeClipboardReader(),
+        webData: FakeWebDataManager = FakeWebDataManager()
+    ) -> PlayerViewModel {
+        let tempURL = URL.temporaryDirectory.appendingPathComponent("playlists-\(UUID().uuidString).json")
+        return PlayerViewModel(
+            webPlayer: port,
+            playlistStore: PlaylistStore(storageURL: tempURL),
+            audioSession: audioSession,
+            clipboard: clipboard,
+            webData: webData
+        )
+    }
+
     @Test("Toggles loop, playback speed, and sleep timer state")
     func controlsState() {
-        let vm = PlayerViewModel()
+        let vm = makeViewModel()
         #expect(!vm.isLoopEnabled)
         vm.toggleLoop()
         #expect(vm.isLoopEnabled)
@@ -217,7 +285,7 @@ struct PlayerViewModelControlsTests {
 
     @Test("Advances active playlist queue on videoEnded message")
     func advancesPlaylistOnVideoEnded() {
-        let vm = PlayerViewModel()
+        let vm = makeViewModel()
         let first = SavedVideo(id: "aaaaaaaaaaa", title: "First Video")
         let second = SavedVideo(id: "bbbbbbbbbbb", title: "Second Video")
         let playlist = LocalPlaylist(name: "Queue", videos: [first, second])
@@ -230,6 +298,139 @@ struct PlayerViewModelControlsTests {
 
         vm.currentVideoID = second.id
         #expect(!vm.advancePlaylistIfNeeded())
+    }
+
+    @MainActor
+    private final class FakeWebPlayerPort: WebPlayerPort {
+        var url: URL?
+        var canGoBack = false
+        var canGoForward = false
+        var loadedURLs: [URL] = []
+        var loopCalls: [Bool] = []
+        var speedCalls: [Double] = []
+        var seekCalls: [Double] = []
+        var controlCalls: [PlaybackAction] = []
+        var enterPiPCalls = 0
+        var signedInCalls: [Bool] = []
+        var rebindBackgroundCalls = 0
+        var backgroundTransitions: [Bool] = []
+        var playingValue = false
+
+        func load(_ url: URL) { loadedURLs.append(url); self.url = url }
+        func goBack() {}
+        func goForward() {}
+        func reload() {}
+        func setLoop(_ enabled: Bool) { loopCalls.append(enabled) }
+        func setPlaybackSpeed(_ speed: Double) { speedCalls.append(speed) }
+        func seek(by seconds: Double) { seekCalls.append(seconds) }
+        func controlPlayback(_ action: PlaybackAction) { controlCalls.append(action) }
+        func nextTrack() {}
+        func enterPiP() { enterPiPCalls += 1 }
+        func isPlaying() async -> Bool { playingValue }
+        func setBackgroundTransition(_ active: Bool) { backgroundTransitions.append(active) }
+        func rebindBackgroundAudio() { rebindBackgroundCalls += 1 }
+        func setSignedIn(_ signedIn: Bool) { signedInCalls.append(signedIn) }
+        func setSponsorSegments(_ segments: [SponsorSegment]) {}
+        func applyCSS(settings: UserSettings) {}
+        func rebuildUserScriptsAndReload(settings: UserSettings) {}
+    }
+
+    @Test("Forwards typed commands through WebPlayerPort and ignores invalid numbers")
+    func forwardsCommandsToPort() {
+        let port = FakeWebPlayerPort()
+        let vm = makeViewModel(port: port)
+
+        vm.toggleLoop()
+        vm.setPlaybackSpeed(1.25)
+        vm.setPlaybackSpeed(.nan)
+        vm.setPlaybackSpeed(-2)
+        vm.seekBy(seconds: 15)
+        vm.seekBy(seconds: .infinity)
+        vm.controlPlayback(.pause)
+        vm.togglePiP()
+
+        #expect(port.loopCalls == [true])
+        #expect(port.speedCalls == [1.25])
+        #expect(port.seekCalls == [15])
+        #expect(port.controlCalls == [.pause])
+        #expect(port.enterPiPCalls == 1)
+    }
+
+    @Test("syncDocumentState re-applies auth, loop, and speed after full page reload")
+    func syncDocumentStateReappliesState() {
+        let port = FakeWebPlayerPort()
+        let vm = makeViewModel(port: port)
+        vm.isSignedIn = true
+        vm.isLoopEnabled = true
+        vm.playbackSpeed = 1.75
+
+        vm.syncDocumentState()
+
+        #expect(port.signedInCalls == [true])
+        #expect(port.loopCalls == [true])
+        #expect(port.speedCalls == [1.75])
+    }
+
+    @Test("handleURLChange redirects Shorts URLs via WebPlayerPort")
+    func shortsRedirectUsesPort() throws {
+        let port = FakeWebPlayerPort()
+        let vm = makeViewModel(port: port)
+        let suite = UserDefaults(suiteName: "TubePlusTests.Shorts.\(UUID().uuidString)")!
+        let settings = UserSettings(defaults: suite)
+        settings.hideShortsEnabled = true
+
+        let shortsURL = try #require(URL(string: "https://m.youtube.com/shorts/dQw4w9WgXcQ"))
+        vm.handleURLChange(shortsURL, settings: settings)
+
+        #expect(port.loadedURLs.count == 1)
+        #expect(port.loadedURLs.first?.path == "/watch")
+        #expect(port.loadedURLs.first?.query?.contains("v=dQw4w9WgXcQ") == true)
+    }
+
+    @Test("handleForegroundTransition cancels pending background audio rebind task")
+    func foregroundCancelsBackgroundRebindTask() async {
+        let port = FakeWebPlayerPort()
+        let audio = FakeAudioSessionController()
+        let vm = makeViewModel(port: port, audioSession: audio)
+
+        let suite = UserDefaults(suiteName: "TubePlusTests.Bg.\(UUID().uuidString)")!
+        let settings = UserSettings(defaults: suite)
+        settings.backgroundPlayEnabled = true
+        settings.autoPiPEnabled = false
+
+        vm.handleBackgroundTransition(settings: settings)
+        vm.handleForegroundTransition()
+        try? await Task.sleep(for: .milliseconds(200))
+
+        #expect(audio.configuredStates == [true])
+        #expect(port.backgroundTransitions == [false] || port.backgroundTransitions == [true, false])
+        #expect(port.rebindBackgroundCalls == 0)
+    }
+
+    @Test("openClipboardLink and refreshAuthStatus use injected dependencies")
+    func clipboardAndAuthUseInjectedPorts() async throws {
+        let port = FakeWebPlayerPort()
+        let clipboard = FakeClipboardReader("https://youtu.be/dQw4w9WgXcQ")
+        let webData = FakeWebDataManager()
+        let cookie = try #require(HTTPCookie(properties: [
+            .domain: ".youtube.com",
+            .path: "/",
+            .name: "SAPISID",
+            .value: "demo-token"
+        ]))
+        webData.cookies = [cookie]
+
+        let vm = makeViewModel(port: port, clipboard: clipboard, webData: webData)
+        vm.openClipboardLink()
+        await vm.refreshAuthStatus()
+
+        #expect(port.loadedURLs.last?.query?.contains("v=dQw4w9WgXcQ") == true)
+        #expect(vm.isSignedIn)
+        #expect(port.signedInCalls == [true])
+
+        await vm.signOutGoogle()
+        #expect(!vm.isSignedIn)
+        #expect(webData.deletedCookies.count == 1)
     }
 }
 

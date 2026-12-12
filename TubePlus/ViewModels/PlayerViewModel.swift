@@ -39,6 +39,44 @@ enum BridgeMessage: Sendable, Equatable {
     }
 }
 
+/// Seam for reading clipboard URLs without touching UIPasteboard directly in tests.
+@MainActor
+protocol ClipboardReading: AnyObject {
+    func readString() -> String?
+}
+
+@MainActor
+final class SystemClipboardReader: ClipboardReading {
+    func readString() -> String? {
+        UIPasteboard.general.string
+    }
+}
+
+/// Seam for inspecting and clearing WebKit cookies/cache without touching WKWebsiteDataStore.default() in tests.
+@MainActor
+protocol WebDataManaging: AnyObject {
+    func allCookies() async -> [HTTPCookie]
+    func deleteCookie(_ cookie: HTTPCookie) async
+    func clearAllData() async
+}
+
+@MainActor
+final class WKWebsiteDataStoreAdapter: WebDataManaging {
+    func allCookies() async -> [HTTPCookie] {
+        await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+    }
+
+    func deleteCookie(_ cookie: HTTPCookie) async {
+        await WKWebsiteDataStore.default().httpCookieStore.deleteCookie(cookie)
+    }
+
+    func clearAllData() async {
+        let dataStore = WKWebsiteDataStore.default()
+        let types = WKWebsiteDataStore.allWebsiteDataTypes()
+        await dataStore.removeData(ofTypes: types, modifiedSince: .distantPast)
+    }
+}
+
 /// Coordinates WebView navigation, SponsorBlock segment injection, PiP, and playback stats.
 @MainActor
 @Observable
@@ -62,23 +100,39 @@ final class PlayerViewModel {
     var showingSaveToPlaylist: Bool = false
     var statusBannerText: String?
 
-    let playlistStore = PlaylistStore()
-    weak var webView: WKWebView?
+    let playlistStore: PlaylistStore
+    var webPlayer: (any WebPlayerPort)?
 
-    private let sponsorBlockService = SponsorBlockService()
+    private let sponsorBlockService: SponsorBlockService
+    private let audioSession: any AudioSessionControlling
+    private let clipboard: any ClipboardReading
+    private let webData: any WebDataManaging
     private var currentSegments: [SponsorSegment] = []
     private var bannerDismissTask: Task<Void, Never>?
     private var segmentFetchTask: Task<Void, Never>?
     private var sleepTimerTask: Task<Void, Never>?
+    private var backgroundRebindTask: Task<Void, Never>?
 
-    enum PlaybackAction: String, Sendable {
-        case play
-        case pause
-        case toggle
+    func attach(webView: WKWebView) {
+        self.webPlayer = WKWebPlayerBridge(webView: webView)
     }
 
-    init() {
-        AudioSessionManager.registerRemoteHandlers(
+    init(
+        webPlayer: (any WebPlayerPort)? = nil,
+        playlistStore: PlaylistStore = PlaylistStore(),
+        sponsorBlockService: SponsorBlockService = SponsorBlockService(),
+        audioSession: any AudioSessionControlling = AudioSessionManager(),
+        clipboard: any ClipboardReading = SystemClipboardReader(),
+        webData: any WebDataManaging = WKWebsiteDataStoreAdapter()
+    ) {
+        self.webPlayer = webPlayer
+        self.playlistStore = playlistStore
+        self.sponsorBlockService = sponsorBlockService
+        self.audioSession = audioSession
+        self.clipboard = clipboard
+        self.webData = webData
+
+        audioSession.registerRemoteHandlers(
             RemoteCommandHandlers(
                 onPlay: { [weak self] in self?.controlPlayback(.play) },
                 onPause: { [weak self] in self?.controlPlayback(.pause) },
@@ -95,7 +149,7 @@ final class PlayerViewModel {
 
         if settings.hideShortsEnabled,
            let watchURL = YouTubeURLParser.convertShortsToWatchURL(url) {
-            webView?.load(URLRequest(url: watchURL))
+            webPlayer?.load(watchURL)
             return
         }
 
@@ -138,65 +192,65 @@ final class PlayerViewModel {
     }
 
     func goBack() {
-        webView?.goBack()
+        webPlayer?.goBack()
     }
 
     func goForward() {
-        webView?.goForward()
+        webPlayer?.goForward()
     }
 
     func reload() {
-        webView?.reload()
+        webPlayer?.reload()
     }
 
     func goHome() {
-        webView?.load(URLRequest(url: YouTubeURLParser.homeURL))
+        webPlayer?.load(YouTubeURLParser.homeURL)
     }
 
     func openGoogleSignIn() {
-        webView?.load(URLRequest(url: YouTubeURLParser.googleSignInURL))
+        webPlayer?.load(YouTubeURLParser.googleSignInURL)
     }
 
     func openExternalURL(_ url: URL) {
         if let target = YouTubeURLParser.parseIncomingURL(url) {
-            webView?.load(URLRequest(url: target))
+            webPlayer?.load(target)
         }
     }
 
     func openClipboardLink() {
-        guard let raw = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+        guard let raw = clipboard.readString()?.trimmingCharacters(in: .whitespacesAndNewlines),
               let url = URL(string: raw),
               let target = YouTubeURLParser.parseIncomingURL(url) else {
             showStatusBanner("No YouTube link in clipboard")
             return
         }
-        webView?.load(URLRequest(url: target))
+        webPlayer?.load(target)
         showStatusBanner("Opening copied video")
     }
 
     func toggleLoop() {
         isLoopEnabled.toggle()
-        webView?.evaluateJavaScript("window.__tubePlusSetLoop && window.__tubePlusSetLoop(\(isLoopEnabled));")
+        webPlayer?.setLoop(isLoopEnabled)
         showStatusBanner(isLoopEnabled ? "Loop enabled" : "Loop disabled")
     }
 
     func setPlaybackSpeed(_ speed: Double) {
         guard speed.isFinite, speed > 0 else { return }
         playbackSpeed = speed
-        webView?.evaluateJavaScript("window.__tubePlusSetSpeed && window.__tubePlusSetSpeed(\(speed));")
+        webPlayer?.setPlaybackSpeed(speed)
         showStatusBanner("Speed \(String(format: "%.2g", speed))x")
     }
 
     func seekBy(seconds: Double) {
         guard seconds.isFinite else { return }
-        webView?.evaluateJavaScript("window.__tubePlusSeekBy && window.__tubePlusSeekBy(\(seconds));")
+        webPlayer?.seek(by: seconds)
     }
 
     func nextTrack() {
         if advancePlaylistIfNeeded() {
             return
         }
-        webView?.evaluateJavaScript("window.__tubePlusNextTrack && window.__tubePlusNextTrack();")
+        webPlayer?.nextTrack()
     }
 
     @discardableResult
@@ -212,7 +266,7 @@ final class PlayerViewModel {
         }
         let nextVideo = activePlaylistQueue[nextIndex]
         if let nextURL = nextVideo.watchURL {
-            webView?.load(URLRequest(url: nextURL))
+            webPlayer?.load(nextURL)
         }
         showStatusBanner("Next: \(nextVideo.title)")
         return true
@@ -221,7 +275,7 @@ final class PlayerViewModel {
     func playVideo(_ video: SavedVideo, in playlist: LocalPlaylist? = nil) {
         activePlaylistQueue = playlist?.videos ?? []
         guard let url = video.watchURL else { return }
-        webView?.load(URLRequest(url: url))
+        webPlayer?.load(url)
     }
 
     func saveCurrentVideo(to playlistID: UUID) {
@@ -235,7 +289,7 @@ final class PlayerViewModel {
     }
 
     func controlPlayback(_ action: PlaybackAction) {
-        webView?.evaluateJavaScript("window.__tubePlusControl && window.__tubePlusControl('\(action.rawValue)');")
+        webPlayer?.controlPlayback(action)
     }
 
     func startSleepTimer(minutes: Int) {
@@ -267,22 +321,30 @@ final class PlayerViewModel {
     }
 
     func refreshAuthStatus() async {
-        let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+        let cookies = await webData.allCookies()
         let sessionCookieNames: Set<String> = ["SID", "SAPISID", "__Secure-3PSID", "__Secure-1PSID"]
         isSignedIn = cookies.contains { cookie in
             isGoogleOrYouTubeCookie(cookie) && sessionCookieNames.contains(cookie.name) && !cookie.value.isEmpty
         }
-        _ = try? await webView?.evaluateJavaScript("window.__tubePlusIsSignedIn = \(isSignedIn);")
+        webPlayer?.setSignedIn(isSignedIn)
+    }
+
+    /// Re-applies Swift-owned playback and auth state after a full main-frame document load.
+    func syncDocumentState() {
+        webPlayer?.setSignedIn(isSignedIn)
+        webPlayer?.setLoop(isLoopEnabled)
+        webPlayer?.setPlaybackSpeed(playbackSpeed)
+        reinjectCurrentSegmentsIfNeeded()
     }
 
     func signOutGoogle() async {
-        let cookieStore = WKWebsiteDataStore.default().httpCookieStore
-        let cookies = await cookieStore.allCookies()
+        let cookies = await webData.allCookies()
         for cookie in cookies where isGoogleOrYouTubeCookie(cookie) {
-            await cookieStore.deleteCookie(cookie)
+            await webData.deleteCookie(cookie)
         }
         isSignedIn = false
-        webView?.load(URLRequest(url: YouTubeURLParser.homeURL))
+        webPlayer?.setSignedIn(false)
+        webPlayer?.load(YouTubeURLParser.homeURL)
         showStatusBanner("Signed out")
     }
 
@@ -293,62 +355,58 @@ final class PlayerViewModel {
     }
 
     func togglePiP() {
-        webView?.evaluateJavaScript("window.__tubePlusEnterPiP && window.__tubePlusEnterPiP();")
+        webPlayer?.enterPiP()
+    }
+
+    func setBackgroundPlayEnabled(_ enabled: Bool) {
+        audioSession.configure(backgroundEnabled: enabled)
     }
 
     func prepareForBackground(settings: UserSettings) {
         guard settings.backgroundPlayEnabled else { return }
-        webView?.evaluateJavaScript("document.__tubePlusBgTransition = true;")
+        webPlayer?.setBackgroundTransition(true)
     }
 
     func handleForegroundTransition() {
-        webView?.evaluateJavaScript("document.__tubePlusBgTransition = false;")
+        backgroundRebindTask?.cancel()
+        backgroundRebindTask = nil
+        webPlayer?.setBackgroundTransition(false)
     }
 
     func handleBackgroundTransition(settings: UserSettings) {
         guard settings.backgroundPlayEnabled else { return }
-        AudioSessionManager.configure(backgroundEnabled: true)
+        audioSession.configure(backgroundEnabled: true)
 
-        guard let webView else { return }
-        Task {
-            _ = try? await webView.evaluateJavaScript("document.__tubePlusBgTransition = true;")
+        backgroundRebindTask?.cancel()
+        guard let webPlayer else { return }
+        webPlayer.setBackgroundTransition(true)
+        backgroundRebindTask = Task {
+            guard !Task.isCancelled else { return }
             if settings.autoPiPEnabled {
-                let result = try? await webView.evaluateJavaScript(
-                    "window.__tubePlusIsPlaying && window.__tubePlusIsPlaying();"
-                )
-                if let isPlaying = result as? Bool, isPlaying {
+                if await webPlayer.isPlaying() {
+                    guard !Task.isCancelled else { return }
                     togglePiP()
                 }
             } else {
                 for delayMs in [80, 250, 600] {
                     try? await Task.sleep(for: .milliseconds(delayMs))
-                    _ = try? await webView.evaluateJavaScript(
-                        "window.__tubePlusRebindBackgroundAudio && window.__tubePlusRebindBackgroundAudio();"
-                    )
+                    guard !Task.isCancelled else { return }
+                    webPlayer.rebindBackgroundAudio()
                 }
             }
         }
     }
 
     func applyLiveCSS(settings: UserSettings) {
-        let script = ScriptInjector.liveCSSUpdateScript(settings: settings)
-        webView?.evaluateJavaScript(script)
+        webPlayer?.applyCSS(settings: settings)
     }
 
     func rebuildScriptsAndReload(settings: UserSettings) {
-        guard let webView else { return }
-        let controller = webView.configuration.userContentController
-        controller.removeAllUserScripts()
-        for script in ScriptInjector.buildUserScripts(settings: settings) {
-            controller.addUserScript(script)
-        }
-        webView.reload()
+        webPlayer?.rebuildUserScriptsAndReload(settings: settings)
     }
 
     func clearWebCache() async {
-        let dataStore = WKWebsiteDataStore.default()
-        let types = WKWebsiteDataStore.allWebsiteDataTypes()
-        await dataStore.removeData(ofTypes: types, modifiedSince: .distantPast)
+        await webData.clearAllData()
         await sponsorBlockService.clearCache()
         isSignedIn = false
         showStatusBanner("Cache cleared")
@@ -378,37 +436,7 @@ final class PlayerViewModel {
         if segments.isEmpty {
             currentSegments = []
         }
-        guard let webView else { return }
-        let payload: [[String: Any]] = segments.map { seg in
-            [
-                "uuid": seg.uuid,
-                "start": seg.startTime,
-                "end": seg.endTime,
-                "category": seg.category.displayName
-            ]
-        }
-        guard let jsonData = try? JSONSerialization.data(withJSONObject: payload),
-              let jsonString = String(data: jsonData, encoding: .utf8) else {
-            return
-        }
-        let js = """
-        (function() {
-            const segs = \(jsonString);
-            window.__tubePlusPendingSegments = segs;
-            if (window.__tubePlusSetSegments) {
-                window.__tubePlusSetSegments(segs);
-                return true;
-            }
-            return false;
-        })();
-        """
-        Task {
-            let result = try? await webView.evaluateJavaScript(js)
-            if (result as? Bool) != true, !segments.isEmpty {
-                try? await Task.sleep(for: .milliseconds(450))
-                _ = try? await webView.evaluateJavaScript(js)
-            }
-        }
+        webPlayer?.setSponsorSegments(segments)
     }
 
     private func showStatusBanner(_ text: String) {

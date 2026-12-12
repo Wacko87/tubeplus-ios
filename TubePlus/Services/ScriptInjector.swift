@@ -67,18 +67,9 @@ enum ScriptInjector {
         var rules: [String] = []
 
         if settings.adBlockEnabled {
+            let adSelectorBlock = WebContentController.adSelectors.joined(separator: ",\n")
             rules.append("""
-            ytm-promoted-sparkles-web-renderer,
-            ytm-promoted-video-renderer,
-            ytm-companion-slot-renderer,
-            ytm-statement-banner-renderer,
-            ytm-in-feed-ad-layout-renderer,
-            ytd-ad-slot-renderer,
-            #player-ads,
-            .ytp-ad-module,
-            .ytp-ad-overlay-container,
-            .ad-created-by-adsense,
-            ytm-mealbar-promo-renderer {
+            \(adSelectorBlock) {
                 display: none !important;
             }
             """)
@@ -222,14 +213,6 @@ enum ScriptInjector {
         window.__tubePlusIsPlaying = function() {
             const video = document.querySelector('video');
             return !!(video && !video.paused && !video.ended && video.readyState > 2);
-        };
-
-        window.__tubePlusEnsureBackgroundAudio = function() {
-            const video = document.querySelector('video');
-            if (!video) return;
-            if (video.paused && window.__tubePlusWasPlayingBeforeBg) {
-                video.play().catch(function() {});
-            }
         };
 
         window.__tubePlusRebindBackgroundAudio = function() {

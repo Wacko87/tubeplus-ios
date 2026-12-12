@@ -44,11 +44,11 @@ struct YouTubeWebView: UIViewRepresentable {
         webView.scrollView.refreshControl = refreshControl
 
         context.coordinator.attachObservers(to: webView)
-        viewModel.webView = webView
+        viewModel.attach(webView: webView)
 
         if settings.adBlockEnabled {
             Task { @MainActor in
-                if let ruleList = await AdBlockRules.compileRuleList() {
+                if let ruleList = await WebContentController.compileRuleList() {
                     contentController.add(ruleList)
                 }
                 webView.load(URLRequest(url: YouTubeURLParser.homeURL))
@@ -82,46 +82,28 @@ struct YouTubeWebView: UIViewRepresentable {
         private var hasCheckedInitialAuth = false
         private var wasInAuthFlow = false
         private var lastScriptSignature: String
+        private var lastCSSSignature: String
 
         init(viewModel: PlayerViewModel, settings: UserSettings) {
             self.viewModel = viewModel
             self.settings = settings
-            self.lastScriptSignature = Self.scriptSignature(for: settings)
-        }
-
-        private static func scriptSignature(for settings: UserSettings) -> String {
-            [
-                settings.adBlockEnabled,
-                settings.backgroundPlayEnabled,
-                settings.sponsorBlockEnabled,
-                settings.hideShortsEnabled,
-                settings.hideCommentsEnabled,
-                settings.hideOpenAppBannerEnabled
-            ]
-            .map { $0 ? "1" : "0" }
-            .joined()
+            self.lastScriptSignature = WebContentController.scriptSignature(for: settings)
+            self.lastCSSSignature = WebContentController.cssSignature(for: settings)
         }
 
         func syncScriptsIfNeeded(on webView: WKWebView, settings: UserSettings) {
-            let signature = Self.scriptSignature(for: settings)
-            guard signature != lastScriptSignature else { return }
-            lastScriptSignature = signature
-
-            let controller = webView.configuration.userContentController
-            controller.removeAllUserScripts()
-            for script in ScriptInjector.buildUserScripts(settings: settings) {
-                controller.addUserScript(script)
+            let scriptSig = WebContentController.scriptSignature(for: settings)
+            if scriptSig != lastScriptSignature {
+                lastScriptSignature = scriptSig
+                lastCSSSignature = WebContentController.cssSignature(for: settings)
+                WebContentController.rebuildAndReload(on: webView, settings: settings)
+                return
             }
-            controller.removeAllContentRuleLists()
-            if settings.adBlockEnabled {
-                Task { @MainActor in
-                    if let ruleList = await AdBlockRules.compileRuleList() {
-                        controller.add(ruleList)
-                    }
-                    webView.reload()
-                }
-            } else {
-                webView.reload()
+
+            let cssSig = WebContentController.cssSignature(for: settings)
+            if cssSig != lastCSSSignature {
+                lastCSSSignature = cssSig
+                WebContentController.applyLiveCSS(on: webView, settings: settings)
             }
         }
 
@@ -133,7 +115,7 @@ struct YouTubeWebView: UIViewRepresentable {
                         self.viewModel.isLoading = view.isLoading
                         if !view.isLoading {
                             view.scrollView.refreshControl?.endRefreshing()
-                            self.viewModel.reinjectCurrentSegmentsIfNeeded()
+                            self.viewModel.syncDocumentState()
                             let isAuth = view.url.map(YouTubeURLParser.isAuthURL) ?? false
                             if isAuth {
                                 self.wasInAuthFlow = true

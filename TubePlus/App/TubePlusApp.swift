@@ -11,10 +11,10 @@ struct TubePlusApp: App {
             MainPlayerView(viewModel: viewModel, settings: settings)
                 .preferredColorScheme(.light)
                 .onAppear {
-                    AudioSessionManager.configure(backgroundEnabled: settings.backgroundPlayEnabled)
+                    viewModel.setBackgroundPlayEnabled(settings.backgroundPlayEnabled)
                 }
                 .onChange(of: settings.backgroundPlayEnabled) { _, newValue in
-                    AudioSessionManager.configure(backgroundEnabled: newValue)
+                    viewModel.setBackgroundPlayEnabled(newValue)
                 }
                 .onChange(of: scenePhase) { oldPhase, newPhase in
                     if newPhase == .inactive && oldPhase == .active {

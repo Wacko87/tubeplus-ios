@@ -12,15 +12,29 @@ struct RemoteCommandHandlers: Sendable {
     var onNextTrack: @MainActor @Sendable () -> Void
 }
 
+/// Seam isolating AVAudioSession and MPRemoteCommandCenter from ViewModels and tests.
+@MainActor
+protocol AudioSessionControlling: AnyObject {
+    func configure(backgroundEnabled: Bool)
+    func registerRemoteHandlers(_ handlers: RemoteCommandHandlers)
+}
+
 /// Configures AVAudioSession and MPRemoteCommandCenter so audio continues playing in the background.
 @MainActor
-enum AudioSessionManager {
-    private static var commandsConfigured = false
-    private static var notificationsConfigured = false
-    private static var isConfiguredForBackground = false
-    private static var handlers: RemoteCommandHandlers?
+final class AudioSessionManager: AudioSessionControlling {
+    private var commandsConfigured = false
+    private var notificationsConfigured = false
+    private var isConfiguredForBackground = false
+    private var handlers: RemoteCommandHandlers?
+    nonisolated(unsafe) private var notificationObservers: [NSObjectProtocol] = []
 
-    static func configure(backgroundEnabled: Bool) {
+    deinit {
+        for observer in notificationObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    func configure(backgroundEnabled: Bool) {
         guard isConfiguredForBackground != backgroundEnabled else { return }
         let session = AVAudioSession.sharedInstance()
         do {
@@ -42,68 +56,69 @@ enum AudioSessionManager {
         }
     }
 
-    static func registerRemoteHandlers(_ newHandlers: RemoteCommandHandlers) {
+    func registerRemoteHandlers(_ newHandlers: RemoteCommandHandlers) {
         handlers = newHandlers
         guard !commandsConfigured else { return }
         commandsConfigured = true
 
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.isEnabled = true
-        center.playCommand.addTarget { _ in
-            Task { @MainActor in handlers?.onPlay() }
+        center.playCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.handlers?.onPlay() }
             return .success
         }
 
         center.pauseCommand.isEnabled = true
-        center.pauseCommand.addTarget { _ in
-            Task { @MainActor in handlers?.onPause() }
+        center.pauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.handlers?.onPause() }
             return .success
         }
 
         center.togglePlayPauseCommand.isEnabled = true
-        center.togglePlayPauseCommand.addTarget { _ in
-            Task { @MainActor in handlers?.onTogglePlayPause() }
+        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.handlers?.onTogglePlayPause() }
             return .success
         }
 
         center.skipForwardCommand.isEnabled = true
         center.skipForwardCommand.preferredIntervals = [15]
-        center.skipForwardCommand.addTarget { event in
+        center.skipForwardCommand.addTarget { [weak self] event in
             let interval = (event as? MPSkipIntervalCommandEvent)?.interval ?? 15
-            Task { @MainActor in handlers?.onSkipForward(interval) }
+            Task { @MainActor in self?.handlers?.onSkipForward(interval) }
             return .success
         }
 
         center.skipBackwardCommand.isEnabled = true
         center.skipBackwardCommand.preferredIntervals = [15]
-        center.skipBackwardCommand.addTarget { event in
+        center.skipBackwardCommand.addTarget { [weak self] event in
             let interval = (event as? MPSkipIntervalCommandEvent)?.interval ?? 15
-            Task { @MainActor in handlers?.onSkipBackward(interval) }
+            Task { @MainActor in self?.handlers?.onSkipBackward(interval) }
             return .success
         }
 
         center.nextTrackCommand.isEnabled = true
-        center.nextTrackCommand.addTarget { _ in
-            Task { @MainActor in handlers?.onNextTrack() }
+        center.nextTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.handlers?.onNextTrack() }
             return .success
         }
 
         configureAudioNotifications()
     }
 
-    private static func configureAudioNotifications() {
+    private func configureAudioNotifications() {
         guard !notificationsConfigured else { return }
         notificationsConfigured = true
 
-        NotificationCenter.default.addObserver(
+        let interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification,
             object: AVAudioSession.sharedInstance(),
             queue: .main
-        ) { notification in
+        ) { [weak self] notification in
             let typeValue = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             let optionsValue = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
             Task { @MainActor in
-                guard let typeValue,
+                guard let self,
+                      let typeValue,
                       let type = AVAudioSession.InterruptionType(rawValue: typeValue) else { return }
                 switch type {
                 case .began:
@@ -112,7 +127,7 @@ enum AudioSessionManager {
                     let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue ?? 0)
                     if options.contains(.shouldResume) {
                         try? AVAudioSession.sharedInstance().setActive(true)
-                        handlers?.onPlay()
+                        self.handlers?.onPlay()
                     }
                 @unknown default:
                     break
@@ -120,18 +135,21 @@ enum AudioSessionManager {
             }
         }
 
-        NotificationCenter.default.addObserver(
+        let routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification,
             object: AVAudioSession.sharedInstance(),
             queue: .main
-        ) { notification in
+        ) { [weak self] notification in
             let reasonValue = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
             Task { @MainActor in
-                guard let reasonValue,
+                guard let self,
+                      let reasonValue,
                       let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue),
                       reason == .oldDeviceUnavailable else { return }
-                handlers?.onPause()
+                self.handlers?.onPause()
             }
         }
+
+        notificationObservers = [interruptionObserver, routeObserver]
     }
 }
